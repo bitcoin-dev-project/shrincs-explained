@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f3efe7" />
+    <script>
+      // Apply the reader's choice before the first paint, even on a deep link.
+      try {
+        const theme = localStorage.getItem('shrincs-theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch { /* Storage may be unavailable in a private browser. */ }
+    </script>
+    <link rel="stylesheet" href="/src/theme.css" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Explore how SHRINCS combines two ways to sign under one public key. Follow interactive examples of key generation, signing and verification for Bitcoin." />
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <title>SHRINCS Explained · One public key, two ways to sign</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
