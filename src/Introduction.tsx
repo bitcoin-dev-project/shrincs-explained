@@ -158,8 +158,7 @@ export function Introduction({tree,sample}:{tree:FxTree,sample:HyperExample}) {
           <h1>One public key.<br/><em>Two ways to sign.</em></h1>
           <p>SHRINCS is a proposal for Bitcoin signatures that use hash functions to resist quantum attacks.</p>
           <div className="start-actions">
-            <a className="start-go" {...siteLink(blocks[0].href)} {...previewBlock(blocks[0].id)}
-              aria-description={`Start with ${blocks[0].title}, the first of ${blocks.length} interactive building blocks`}>
+            <a className="start-go" {...siteLink('#key-generation')} aria-description="Start with key generation.">
               Open playground <span aria-hidden="true">→</span>
             </a>
             <a className="start-learn" {...siteLink('#learn')}>Start lessons <span aria-hidden="true">→</span></a>

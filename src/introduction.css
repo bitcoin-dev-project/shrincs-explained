@@ -41,6 +41,7 @@
 .start-key button { padding:0 12px; min-height:36px; gap:9px; width:100% }
 .start-key span, .start-bytes { font:13px var(--mono); color:var(--muted); letter-spacing:0 }
 .start-key svg { color:var(--accent) }
+.start-hero:has(.start-go:is(:hover,:focus-visible)) .start-key,
 .start-key:has(button:hover) { border-color:var(--accent); color:var(--accent) }
 #start-seed { border-top:1px solid var(--line); text-align:center; padding:7px 12px; color:var(--body); font-weight:500; font-size:12px }
 #start-seed span, .start-root small { margin-left:4px; font:12px var(--mono) }
@@ -65,6 +66,7 @@
 .start-tree .source { stroke:var(--secondary); stroke-width:1 }
 .start-tree .distant, .start-tree .distant circle { stroke:var(--secondary); stroke-width:1.1 }
 .start-tree .halo { stroke:var(--path) }
+.start-hero:has(.start-go:is(:hover,:focus-visible)) :is(.start-fork,.halo) { stroke:var(--accent); stroke-width:2 }
 .start-options [data-active=true] :is(.start-route,.bridge,.source) { stroke:var(--path) }
 .start-options [data-active=true] .start-selected { fill:var(--path); stroke:var(--path) }
 .start-options [data-active=true] .start-route {
@@ -129,7 +131,6 @@
 .start-index strong { font-size:16px; font-weight:590; letter-spacing:-.025em; display:flex; align-items:center; gap:10px }
 .start-index strong span { color:var(--accent); font-size:16px; font-weight:450 }
 .start-index small { font-size:13px; color:var(--muted); letter-spacing:-.01em; line-height:1.45 }
-.start-page:has(.start-go:is(:hover,:focus-visible)) .start-index a:first-child strong,
 .start-index a:is(:hover,:focus-visible) strong { color:var(--accent); text-decoration:underline; text-underline-offset:4px }
 @media(min-width:761px) and (max-width:1030px) {
   .start-hero { padding-block:clamp(34px,calc(25svh - 140px),96px) }
