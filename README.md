@@ -1,14 +1,18 @@
 # SHRINCS Explained
 
-[Explore the playground](https://shrincs.bitcoindevs.xyz/) or [start the lessons](https://shrincs.bitcoindevs.xyz/learn/).
+[![One public key. Two ways to sign. A highlighted path connects a leaf to the tree root.](./public/shrincs-preview.png)](https://shrincs.bitcoindevs.xyz/)
 
-An interactive guide to [SHRINCS](https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md), a proposed hash-based signature scheme for Bitcoin. Change “Pay Bob 5 sats” to “Pay Bob 4 sats” and see why one bit changes the verdict. All keys and signatures are teaching examples.
+An interactive visual guide to SHRINCS, a proposed post-quantum signature scheme for Bitcoin.
+
+Explore its building blocks, key generation, signing, and verification through interactive diagrams and guided lessons.
+
+[Website](https://shrincs.bitcoindevs.xyz/) · [Specification](https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md)
 
 ## Run locally
 
-With Node.js 24 and pnpm 11 installed, run `sh start.sh` on macOS or Linux. On Windows, run `pnpm install` and then `pnpm dev`. Open the address printed in the terminal.
+Requires Node.js 24 and pnpm 11.
 
-- `pnpm test` runs the tests.
-- `pnpm build` creates the static site in `dist/`.
-
-The public site counts section visits with Umami. Local runs and previews skip analytics. For a fork, set `VITE_SITE_URL` before building and optionally add your own `VITE_UMAMI_WEBSITE_ID`.
+```sh
+pnpm install
+pnpm dev
+```
