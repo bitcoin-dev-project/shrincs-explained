@@ -1,6 +1,6 @@
 .calc-toolbar:not(:empty) { display:flex; align-items:center; gap:clamp(10px,1.75vw,22px) }
 button.fn-trigger {
-  display:inline-flex; align-items:center; gap:5px; order:-1;
+  display:inline-flex; align-items:center; gap:5px;
   color:var(--body); font:500 13px/1.25 Inter,sans-serif; white-space:nowrap;
   border-radius:4px; min-height:32px; padding:0 2px;
 }
@@ -8,8 +8,7 @@ button.fn-trigger {
 .fn-trigger[aria-expanded=true] svg { transform:rotate(180deg) }
 button.fn-trigger[aria-expanded=true], button.fn-trigger:hover { color:var(--accent) }
 button.fn-trigger:hover { text-decoration:underline; text-underline-offset:4px }
-.ah-operation > button.fn-trigger { order:initial }
-.formula-expression button.fn-symbol {
+.formula-expression .fn-symbol {
   color:var(--accent); font-weight:620; font-size:1.1em; min-width:1em;
   text-underline-offset:4px
 }
@@ -96,11 +95,6 @@ button.fn-trigger:hover { text-decoration:underline; text-underline-offset:4px }
 @media(max-width:680px) {
   button.fn-trigger { font-size:12px; gap:3px }
   .calc-toolbar:not(:empty) { gap:8px }
-}
-@media(max-width:440px) {
-  .calc-actions:has(.fn-trigger) { flex:0 1 auto; max-width:100%; min-width:0 }
-  .calc-toolbar:has(.fn-trigger) { flex-wrap:wrap; row-gap:0; column-gap:6px }
-  .calc-heading:has(.fn-trigger) { flex-wrap:wrap }
 }
 @media(forced-colors:active) {
   .fn-map .fn-list button[aria-pressed=true] { outline:2px solid Highlight }

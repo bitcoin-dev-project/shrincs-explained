@@ -30,8 +30,8 @@ export function XmssHash({parts,height,index,result,layer,keypair,labels}: {
         content:<>{labels && <p>Hash the left child first, then the right. The result covers leaves {range}.</p>}<div className="tw-children">{[left,right].map((value,i) =>
           <div key={i}><span>{i ? 'Right' : 'Left'} · {childLabel(i)}</span>
             <code>{hex(value)}</code></div>)}</div></>}}
-      method={{name:'H(pk_seed, ADRS, left ∥ right)', message:'left ∥ right', operand:labels?.join(' ∥ ')??'left ∥ right',
-        explanation:'The address identifies this parent by layer, tree, height and index.'}}/>
+      operand={labels?.join(' ∥ ')??'left ∥ right'}
+      explanation="The address identifies this parent by layer, tree, height and index."/>
     <div className="hash-source"><BipCode steps={keypair!==undefined?xmssSteps(keypair,height):[
       step('xmssNode','Parent','node_height = '+height+'   ·   node_index = '+index),
       step('H','H'),step('XmssTree','ADRS'),
@@ -52,8 +52,7 @@ function Tips({data}: {data:TwKey}) {
             <button key={i} aria-label={'Tip '+i} onClick={() => pick(i)} aria-pressed={chain === i}>{i}</button>)}</div>
           <span>Tip {chain} · bytes {chain*16}–{chain*16+15}</span><code>{hex(data.tips[chain])}</code>
         </div>}}
-      method={{name:'T_sl(pk_seed, ADRS, tips)', message:'tip[0] ∥ … ∥ tip[34]', operand:'35 tips',
-        explanation:'The tips form one continuous input, starting at chain 0 and ending at chain 34.'}}/>
+      operand="35 tips" />
     <div className="hash-source"><BipCode steps={tipSteps(true,true)}/></div>
   </>
 }
@@ -87,8 +86,7 @@ function TwStep({data, point, select, topic}: {
         meta:start ? '16 bytes' : 'Position '+(position-1)+' · 16 bytes',
         content:<><p>{start ? 'The same demonstration seed supplies every chain. Changing the key or chain number changes the start.'
           : 'The previous hash supplied these 16 bytes. The step in the address is its position.'}</p><code>{hex(parts[2])}</code></>}}
-      method={start ? {name:'PRF(pk_seed, sk_seed, ADRS)',message:'sk_seed',explanation:'Type 5 selects the WOTS-TW starting value.'}
-        : {name:'F(pk_seed, ADRS, previous)',message:'previous',explanation:'Type 0 selects a single WOTS-TW chain step.'}}/>
+      explanation={start ? 'Type 5 selects the WOTS-TW starting value.' : 'Type 0 selects a single WOTS-TW chain step.'}/>
     <div className="hash-source"><BipCode steps={chainSteps(true,chain,position)}/></div>
   </div>
 }

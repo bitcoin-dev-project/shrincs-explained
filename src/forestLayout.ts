@@ -11,7 +11,8 @@ export function forestLayout({width:w,height:h}:Area,joined=false) {
   const pitch = sideways ? (h-inset-3)/FORS_COUNT : w/FORS_COUNT
   const hub = sideways ? {x:w-26,y:(h+inset-3)/2} : {x:w/2,y:joined?32:65}
   const root = sideways ? Math.max(187,w*.635) : joined ? 91+(h-260)*.32 : 95+(h-186)*.32
-  const span = sideways ? Math.min(root-130,Math.max(106,w*.305)) : h-96-root
+  // Leave one column for the selectable leaf numbers beside the trees.
+  const span = sideways ? root-Math.min(138,Math.max(98,w*.25)) : h-96-root
   const breadth = pitch*(sideways ? .78:.84)
   function column(i:number,position:number) {
     const center = (i+.5)*pitch+(sideways?inset:0)

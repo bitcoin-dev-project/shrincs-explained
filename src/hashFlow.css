@@ -35,13 +35,9 @@
 .hash-flow .hash-explanation p { color:var(--body); margin:6px 0 10px; font-size:13px; line-height:1.5 }
 .hash-explanation code { font:12.5px/1.55 var(--mono); color:var(--ink) }
 .hash-explanation > code { display:block; user-select:all }
-.hash-explanation .hash-formula { color:var(--accent); user-select:text }
-.digest-split { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; font-size:12px; margin-top:10px }
-.digest-split dt { color:var(--muted) }
-.digest-split code { color:var(--accent); font-weight:600 }
-.digest-split s, .digest-split s code { color:var(--muted); font-weight:400 }
+.hash-flow .hash-explanation:has(.digest-split) p { font-size:14px; margin:0 }
 @container calcBody (max-width:440px) {
+  .hash-flow .hash-explanation:has(.digest-split) p { font-size:13px }
   .topic-title > span { font-size:11px }
   .hash-explanation code { font-size:clamp(10px,3vw,12px) }
-  .digest-split { column-gap:6px }
 }

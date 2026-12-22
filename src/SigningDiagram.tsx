@@ -115,8 +115,8 @@ export function SigningDiagram(props:Props) {
           <a href={stateHref(counter)} onClick={()=>history.replaceState({...history.state,signingStep:'counter'},'')}>
             Manage state <Icon name="inspect" size={13}/>
           </a>
-          {sf&&<button onClick={()=>select(sample.slot+1)} title={'Save '+(sample.slot+1)+' before signing'}>
-            {sample.slot===LEAVES-1?'Exhaust tree':'Next leaf'} <Icon name="right" size={13}/>
+          {sf&&sample.slot===LEAVES-1&&<button onClick={()=>select(LEAVES)}>
+            Exhaust tree <Icon name="right" size={13}/>
           </button>}
         </div>
       </div>

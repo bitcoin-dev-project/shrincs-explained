@@ -1,29 +1,7 @@
-import { useContext, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { createPortal } from 'react-dom'
-import { CalculationTools } from './Calculation.tsx'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { families, familyLink, functions, groups, isRoleInput, type FunctionName } from './hashFamilies.ts'
 import { Icon } from './Icons.tsx'
 import './functionFamilies.css'
-
-type TriggerProps = {name:FunctionName, open:boolean, controls:string, toggle:()=>void}
-
-export function FamilyButton({name,open,controls,toggle}:TriggerProps) {
-  const tools=useContext(CalculationTools)
-  if(tools&&!tools.toolbar)return null
-  const toolbar=tools?.toolbar
-  const role=families[functions[name].family]
-  const button=<button type="button" className="fn-trigger" onClick={toggle}
-    aria-controls={controls} aria-expanded={open} onKeyDown={e=>{
-      if(e.key!=='Escape'||!open)return
-      e.preventDefault()
-      e.stopPropagation()
-      toggle()
-    }}
-    title={'Compare the three function families · '+name}>
-    {role.label} <Icon name="down" size={13}/>
-  </button>
-  return toolbar ? createPortal(button,toolbar) : button
-}
 
 // On the ADRS page each choice moves the real diagram. In a different
 // lesson comparison is local. Only the explicit example link changes page.
@@ -81,9 +59,9 @@ export function FunctionFamilies({name,choose}:MapProps) {
 
 // Signing and verification lay out their message operations over multiple
 // lines, so the explanation follows that block without splitting its rows.
-export function useMessageFamily(name?:FunctionName) {
+export function useMessageFamily(name?:FunctionName,display:'label'|'symbol'='label') {
   const id=useId()
-  const symbol=useRef<HTMLButtonElement>(null)
+  const trigger=useRef<HTMLButtonElement>(null)
   const [selected,set]=useState<FunctionName>()
   const open=!!name&&selected===name
   const close=()=>set(undefined)
@@ -96,20 +74,19 @@ export function useMessageFamily(name?:FunctionName) {
     if(!open||e.key!=='Escape')return
     e.preventDefault()
     e.stopPropagation()
-    symbol.current?.focus({preventScroll:true})
+    trigger.current?.focus({preventScroll:true})
     close()
   }
   return {
     open,close,
     highlight:(term:string)=>open&&isRoleInput(name,term)||undefined,
-    symbol:name&&<button ref={symbol} type="button" className="fn-symbol"
+    trigger:name&&<button ref={trigger} type="button" className={display==='symbol'?'fn-symbol':'fn-trigger'}
       aria-expanded={open} aria-controls={id} onClick={toggle} onKeyDown={escape}
-      title={'Compare '+name+' with other functions'}>{name}</button>,
-    panel:name&&<>
-      <FamilyButton name={name} open={open} controls={id} toggle={toggle}/>
-      <div id={id} hidden={!open} onKeyDown={escape}>
-        {open && <FunctionFamilies name={name} key={name}/>}
-      </div>
-    </>,
+      title={'Compare '+name+' with other functions · '+families[functions[name].family].label}>
+      {display==='symbol'?name:<>Compare functions <Icon name="down" size={13}/></>}
+    </button>,
+    panel:name&&<div id={id} hidden={!open} onKeyDown={escape}>
+      {open && <FunctionFamilies name={name} key={name}/>}
+    </div>,
   }
 }

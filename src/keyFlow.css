@@ -23,14 +23,14 @@
 .kf-heading:is(:hover,:focus-visible) { color:var(--accent) }
 .kf-heading:is(:hover,:focus-visible) > span { border-color:var(--accent) }
 .kf-content { height:var(--kf-tall); position:relative }
-.kf-step-1 .kf-content { display:grid; grid-template-rows:12% 54% 13% 21% }
+.kf-step-1 .kf-content { display:grid; grid-template-rows:12% 54% 17% 17% }
 .kf-label {
   width:100%; color:var(--body); align-items:center; justify-content:space-between;
   gap:4px; font-size:14px; letter-spacing:-.018em; white-space:nowrap; line-height:1.2;
 }
-.kf-label b, .kf-tree-name b { font-weight:570 }
+.kf-label b, .kf-tree-name b { font-size:15px; font-weight:600; color:var(--ink) }
 .kf-label:hover b, .kf-label:focus-visible b { text-decoration:underline; text-underline-offset:4px }
-.kf-label small, .kf-field small, .kf-options small { font:12px/1.2 var(--mono); color:var(--muted) }
+.kf-label small, .kf-field small { font:12px/1.2 var(--mono); color:var(--muted) }
 .kf-label:is([aria-pressed=true],:hover,:focus-visible) b { color:var(--accent) }
 .kf-stack {
   display:flex; flex-direction:column; border:1px solid var(--border); background:var(--surface);
@@ -52,16 +52,18 @@
 .kf-seed .kf-field > span:last-child {
   font-size:12.5px; color:var(--muted); font-weight:425; grid-column:1/-1;
 }
-.kf-settings { padding-top:5px }
-.kf-options { display:grid; grid-template-rows:repeat(2,1fr); gap:3px }
-.kf-options button {
-  color:var(--body); font-size:13px; gap:8px; font-weight:490; letter-spacing:-.012em;
-  border:1px solid transparent; border-radius:5px; justify-content:flex-start; padding-inline:10px;
+.kf-settings { padding-top:8px }
+.kf-settings b { color:var(--muted); font-size:13px; font-weight:510 }
+.kf-options {
+  display:grid; grid-template-columns:auto auto; align-self:start;
+  background:var(--soft); padding:3px; gap:2px; border-radius:7px;
 }
-.kf-options button svg { width:19px; height:16px; flex-shrink:0 }
-.kf-options small { margin-left:auto; white-space:nowrap }
-.kf-options button[aria-pressed=true] { color:var(--accent); border-color:var(--accent-divider); background:var(--wash) }
-.kf-options button[aria-pressed=true] small { color:inherit }
+.kf-options button {
+  font-size:12px; gap:5px; font-weight:500; letter-spacing:-.015em; color:var(--body);
+  min-height:34px; border:1px solid transparent; border-radius:5px;
+}
+.kf-options button svg { width:18px; height:16px; flex-shrink:0 }
+.kf-options button[aria-pressed=true] { color:var(--accent); border-color:var(--accent-divider); background:var(--paper) }
 .kf-options button:hover { color:var(--accent); border-color:var(--accent-stroke) }
 
 /* Both trees read from leaves on the left to a single root on the right. */
@@ -69,19 +71,19 @@
 .kf-tree { height:47.5%; display:grid; grid-template-rows:81% 19% }
 .kf-open { width:100%; display:grid; grid-template-rows:26% 74%; grid-template-columns:100%; min-height:0 }
 .kf-tree-name,.kf-out { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:13px }
-.kf-tree-name b { display:inline-flex; align-items:center; gap:5px; color:var(--accent); font-size:15px; letter-spacing:-.02em }
-.kf-open:is(:focus-visible,:hover) b, .kf-out:is(:focus-visible,:hover)>:last-child {
+.kf-tree-name b { letter-spacing:-.02em }
+.kf-tree-name > span { display:inline-flex; align-items:center; gap:5px; color:var(--accent); font-weight:500 }
+.kf-open:is(:focus-visible,:hover) .kf-tree-name > span, .kf-out:is(:focus-visible,:hover)>:last-child {
   text-decoration:underline; text-underline-offset:4px
 }
-.kf-out { min-height:27px; font-size:12.5px; gap:4px; letter-spacing:-.01em }
-.kf-out > :last-child { font-weight:540; font-size:13px; color:var(--ink) }
-.kf-tree[data-lit=true] .kf-out > :last-child,.kf-out[aria-pressed=true] > :last-child { color:var(--accent) }
+.kf-out { min-height:27px; gap:4px; letter-spacing:-.01em }
+.kf-out > :last-child { font-weight:540; font-size:14px; color:var(--accent) }
 .kf-sketch { display:block; height:100%; min-height:0 }
 .kf-sketch svg,.kf-wires {
   display:block; fill:none; stroke:var(--wire-strong); stroke-width:1.3;
   stroke-linecap:round; stroke-linejoin:round; overflow:visible; pointer-events:none
 }
-.kf-wires { position:absolute; inset:0; stroke:var(--wire) }
+.kf-wires { position:absolute; inset:0; stroke:var(--branch-muted) }
 .kf-sketch circle { fill:var(--paper); stroke:var(--node-stroke) }
 .kf-sketch .kf-fold,.kf-sketch .kf-leaf { fill:var(--soft); stroke:var(--node-stroke) }
 .kf-sketch .kf-ring { stroke:var(--accent) }
@@ -109,10 +111,11 @@
 @keyframes kf-trace { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
 @media(prefers-reduced-motion:reduce) { .kf-lesson { --flight:1 !important } }
 
-/* Each tick represents a byte. The shape and depth occupy two. */
+/* Byte marks are only drawn for an inspected key. */
 .kf-step-3 .kf-content { display:flex; justify-content:space-between }
 .kf-key { width:43%; display:grid; grid-template-rows:calc(var(--kf-tall)*.12) 1fr }
 .kf-secret { width:44% }
+.kf-secret .kf-stack { background:transparent }
 .kf-public { margin-top:calc(var(--kf-tall)*.2933) }
 .kf-public .kf-stack { background:var(--tint); border-color:var(--accent-divider) }
 .kf-public .kf-field { color:var(--accent) }
@@ -130,25 +133,36 @@
 .kf-field:is([data-hit=true],[aria-pressed=true]) { color:var(--accent) }
 .kf-field[data-hit=true] { background:var(--tint) }
 .kf-field[data-hit=true] .kf-ticks i { background:var(--branch-strong) }
-.kf-field:is([aria-pressed=true],:hover,:focus-visible) {
+/* The landing-page link can leave the pointer over a field. Wait for
+   watchKey to register pointer movement before showing a preview. */
+.kf-flow[data-overview=true] button:not(:focus-visible) [data-alias]::after { display:none }
+:where(.kf-flow[data-overview=false]) .kf-field:hover,
+.kf-field:is([aria-pressed=true],:focus-visible) {
   color:var(--accent); background:var(--wash); z-index:2;
   box-shadow:0 0 0 1px var(--accent);
 }
-.kf-field[aria-pressed=true] .kf-ticks i { background:var(--accent) }
 .kf-field[aria-pressed=true] [data-alias]::after,.kf-out[aria-pressed=true] [data-alias]::after { display:none }
+@container key-flow (min-width:931px) {
+  .kf-seed .kf-field:not(:has(small)) [data-alias]::after {
+    left:auto; right:12px; bottom:50%; transform:translateY(50%);
+    border:none; padding:0; background:none;
+  }
+}
 
 /* Keep every label and control readable. Fade the illustration around
    the selected data, leaving the equation at its normal contrast. */
-.kf-wires [data-lit],.kf-sketch,.kf-ticks { transition:opacity .18s ease }
-.kf-tree-name b,.kf-out > :last-child,.kf-options button { transition:color .18s ease,border-color .18s ease,background .18s ease }
+.kf-wires [data-lit],.kf-sketch,.kf-branches { transition:opacity .18s ease }
+.kf-tree-name > span,.kf-out > :last-child,.kf-options button { transition:color .18s ease,border-color .18s ease,background .18s ease }
 @media (forced-colors:none) and (prefers-contrast:no-preference) {
+  /* On arrival, keep the roots and the connections to the two keys clear. */
+  .kf-flow[data-overview=true] .kf-secret .kf-field:not(:hover,:focus-visible) { color:var(--muted) }
+  .kf-flow[data-overview=true] .kf-tree:not(:hover,:focus-within) .kf-branches { opacity:.81 }
   .kf-flow[data-tracing=true] .kf-wires [data-lit=false] { opacity:.38 }
   .kf-flow[data-tracing=true] .kf-tree[data-lit=false] .kf-open:not(:hover,:focus-visible) .kf-sketch { opacity:.45 }
-  .kf-flow[data-tracing=true] .kf-tree[data-lit=false] button:not(:hover,:focus-visible) :is(.kf-tree-name b,.kf-out > :last-child),
+  .kf-flow[data-tracing=true] .kf-tree[data-lit=false] button:not(:hover,:focus-visible) :is(.kf-tree-name > span,.kf-out > :last-child),
   .kf-flow[data-tracing=true] .kf-field[data-hit=false]:not([aria-pressed=true],:hover,:focus-visible) { color:var(--muted) }
-  .kf-flow[data-tracing=true] .kf-field[data-hit=false]:not(:hover,:focus-visible) .kf-ticks { opacity:.48 }
   .kf-flow[data-tracing=true] .kf-options[data-hit=false] button[aria-pressed=true]:not(:hover,:focus-visible) {
-    color:var(--muted); border-color:var(--border); background:var(--surface);
+    color:var(--muted); border-color:var(--border); background:var(--paper);
   }
 }
 
@@ -194,18 +208,18 @@
 .kf-byte-view > .kf-compare { grid-template-columns:auto 1fr 1fr; padding-block:12px }
 .kf-compare div { display:flex; justify-content:flex-end; align-items:center; gap:12px }
 .kf-compare div:first-of-type { color:var(--accent); font-weight:560 }
+@container key-flow (min-width:676px) and (max-width:970px) {
+  .kf-options button svg { display:none }
+}
 @container key-flow (max-width:930px) {
   .kf-heading { gap:7px; font-size:15px }
   .kf-heading > span { width:22px; height:22px; font-size:12px }
-  .kf-options button { gap:6px; padding-inline:6px; font-size:12px }
-  .kf-options small { font:11px Inter,sans-serif }
-  .kf-label { font-size:13px }
-  .kf-label small,.kf-options small,.kf-field small { font-size:11.5px }
+  .kf-label b,.kf-tree-name b { font-size:14px }
+  .kf-settings b { font-size:12.5px }
+  .kf-label small,.kf-field small { font-size:11.5px }
   .kf-field,.kf-field .bip-symbol { font-size:13px }
-  .kf-tree-name b { font-size:14px }
   .kf-tree-name,.kf-out { font-size:12px }
-  .kf-out > :last-child { font-size:12px }
-  .kf-out[data-plain=true] > span:first-child span:last-child { display:none }
+  .kf-out > :last-child { font-size:13px }
   .kf-byte-view > div { grid-template-columns:115px 1fr }
   .kf-places { grid-column:1/-1; justify-content:flex-start }
   .kf-byte-view > .kf-compare { grid-template-columns:1fr 1fr }
@@ -213,14 +227,13 @@
   .kf-compare div { justify-content:flex-start; flex-wrap:wrap; gap:4px 10px }
 }
 @container key-flow (max-width:805px) {
-  .kf-label { font-size:12.5px }
+  .kf-label b,.kf-tree-name b { font-size:13px }
+  .kf-settings b { font-size:12px }
   .kf-seed .kf-field > span:last-child { font-size:12px }
   .kf-out { font-size:11.5px }
   .kf-seed .kf-field { padding-inline:6px }
   .kf-field,.kf-field .bip-symbol { font-size:12.5px }
-  .kf-options button { padding-inline:4px; gap:4px; font-size:11.5px }
-  .kf-options button svg { width:16px }
-  .kf-options small { font-size:10.5px }
+  .kf-options button { font-size:11.5px }
   .kf-ticks i { width:2.5px }
   .kf-equation { font-size:14px }
 }
@@ -233,26 +246,27 @@
   .kp-lesson .kp-heading h1 { font-size:clamp(30px,9vw,36px) }
 }
 @container key-flow (max-width:675px) {
-  .kf-flow { grid-template-columns:1fr; gap:13px; padding-block:12px 15px; --kf-tall:254px }
+  .kf-flow { grid-template-columns:1fr; gap:13px; padding-block:12px 15px; --kf-tall:244px }
   .kf-heading { margin-bottom:1px; font-size:16px; gap:9px }
-  .kf-step-1 .kf-content { height:auto; display:block }
+  .kf-step-1 .kf-content {
+    height:auto; grid-template-columns:auto 1fr; grid-template-rows:auto auto auto; column-gap:10px;
+  }
+  .kf-step-1 .kf-label:not(.kf-settings),.kf-seed { grid-column:1/-1 }
   .kf-label { min-height:29px; font-size:13px }
   .kf-seed { flex-direction:row }
   .kf-seed .kf-field { grid-template-columns:1fr; text-align:center; padding:6px 2px; min-height:50px; gap:3px }
-  .kf-seed .kf-field > span:last-child { display:none }
+  .kf-seed .kf-field > span:last-child { font-size:11px }
+  .kf-seed .kf-field small + span { display:none }
   .kf-seed .kf-field:first-child { border-radius:6px 0 0 6px }
   .kf-seed .kf-field:last-child { border-radius:0 6px 6px 0 }
   .kf-seed .kf-field+.kf-field { border-left:1px solid var(--line); border-top:0 }
-  .kf-settings { margin-top:4px; padding-top:0 }
-  .kf-options { grid-template-columns:repeat(2,1fr); grid-template-rows:35px; gap:5px }
-  .kf-options button { padding-inline:10px; gap:5px }
-  .kf-step-2 .kf-content { flex-direction:row; height:142px }
+  .kf-settings,.kf-options { margin-top:10px }
+  .kf-settings { padding-top:0; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px }
+  .kf-options button { font-size:12px }
+  .kf-step-2 .kf-content { flex-direction:row; height:126px }
   .kf-tree { width:47%; height:100% }
-  .kf-out > span:first-child span:last-child { display:none }
-  .kf-out[data-plain=true] > span:first-child span:first-child { display:none }
-  .kf-out[data-plain=true] > span:first-child span:last-child { display:inline }
   .kf-tree-name,.kf-out { font-size:11px; white-space:nowrap }
-  .kf-tree-name b { font-size:13px; gap:4px }
+  .kf-tree-name > span { gap:4px }
   .kf-out > :last-child { font-size:12px }
   .kf-key .kf-field { gap:4px }
   .kf-more { column-gap:16px }
@@ -263,7 +277,6 @@
   .kf-equation i { margin-inline:6px }
 }
 @container key-flow (max-width:385px) {
-  .kf-options button { padding-inline:6px }
   .kf-tree-name { font-size:10.5px }
   .kf-out { font-size:10.5px; white-space:normal }
   .kf-out[data-plain=true] > :last-child { font-size:11px }
@@ -278,7 +291,8 @@
   .kf-out[data-plain=true] > :last-child { font-size:10px }
   .kf-tree-name svg { width:11px }
   .kf-out { font-size:10px }
-  .kf-options button { gap:4px; padding-inline:4px }
+  .kf-tree-name > span { gap:2px }
+  .kf-options button { font-size:11px }
   .kf-options button svg { display:none }
 }
 @media(forced-colors:active) {

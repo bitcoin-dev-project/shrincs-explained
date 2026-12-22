@@ -69,9 +69,8 @@ function GuideHeader({index,chapter}:LearnLocation){
         <span className="brand-mark" aria-hidden="true"/><span>SHRINCS <span>Explained</span></span>
       </a>
       <Contents key={index} index={index}/>
-      <div className="header-tools"><ThemeToggle/>{'parent' in chapter?
-        <a href={lessonHref(index)} aria-label="Back to lessons"><Arrow back/><span>Back<span className="lr-back-label"> to lessons</span></span></a>:
-        <a href="#overview" title="Return to the explorer">Explore <Icon name="external" size={15}/></a>}
+      <div className="header-tools"><ThemeToggle/>{'parent' in chapter&&
+        <a href={lessonHref(index)} aria-label="Back to lessons"><Arrow back/><span>Back<span className="lr-back-label"> to lessons</span></span></a>}
       </div>
     </div>
     <div className="lr-progress" aria-hidden="true">
@@ -172,14 +171,14 @@ function Lesson({index,chapter,data,openPractice}:LessonProps){
             chapter.id==='verification'?{where}:{}
           openPractice(e.currentTarget.href,{chapter:chapter.id,target:destination,...focus})
         }}>
-        <span className="lr-long">Practice in {detail}</span><span className="lr-short">Practice</span><Icon name="external" size={14}/>
+        <span><span className="lr-long">Practice in </span>{detail}</span><Icon name="external" size={14}/>
       </a>
     </nav>:<nav className="lr-turn" aria-label="Lesson navigation">
       {previous?<a className="lr-prev" href={lessonHref(index-1)} rel="prev" aria-label={'Previous lesson, '+previous.name}>
         <Arrow back/><span>{previous.name}</span>
       </a>:<span/>}
       <a className="lr-deep" href={explorerUrl(destination)} aria-label={'Explore '+detail}>
-        <span>Explore<span className="lr-long"> {detail}</span></span><Icon name="external" size={14}/>
+        <span>{detail}</span><Icon name="external" size={14}/>
       </a>
       <a className="lr-next" href={next?lessonHref(index+1):'#overview'} rel="next"
         aria-label={next?'Next lesson, '+next.name:'Finish lessons'}>

@@ -45,7 +45,7 @@ function SigningPage({tree,examples,counter,view,value}:Props){
   const first=sf?'wots-c':'fors',second=sf?'fxmss':'hypertree'
   const chosen=manual??signSteps[p.step]
   const focus=chosen.startsWith('send-')&&!sample.fields.some(f=>'send-'+f.id===chosen)?'signature':chosen
-  const labels=signLabels(sf)
+  const labels=signLabels(sample)
   const shortLabels=['Inputs','State','Bind','R','Inner','Digest',sf?'Grind':'Split',sf?'WOTS+C':'FORS',sf?'FXMSS':'Layers','Pack']
   const previous=useRef({view,value})
   const finishing=useRef(false)
@@ -106,7 +106,8 @@ function SigningPage({tree,examples,counter,view,value}:Props){
     location.hash=signingHref(n)
   }
   function select(n:StateCounter){
-    pick('counter')
+    // Choosing an example at Inputs leaves the reservation as the next step.
+    pick(stepFor(focus)==='inputs'&&signingPath(n)==='stateful'?'inputs':'counter')
     location.hash=signingHref(n)
   }
   function reset(){

@@ -91,12 +91,12 @@ function equation({focus,layout,pick,preview,visit,pause}:Props) {
 }
 
 function Explanation({focus,layout,tree}:KeyActions){
-  if(focus==='seed')return <>A signer splits <strong>48 random bytes</strong> into three 16-byte parts. Both trees use the first and last. This demo uses fixed bytes.</>
-  if(focus==='secret')return <>Each mark is one byte. The signer keeps five 16-byte fields and two settings bytes for <strong>82 bytes</strong> in total. The counter stays separate.</>
+  if(focus==='seed')return <>The seed splits into <strong>three 16-byte parts</strong>. Both trees use the first and last.</>
+  if(focus==='secret')return <>The seed, both roots and two settings bytes total <strong>82 bytes</strong>. Each mark is one byte. The counter stays separate.</>
   if(focus==='public')return <>Copy the <strong>public seed and both roots</strong> in order. Anyone can use these three 16-byte values to verify either path.</>
   if(focus==='sf_structure'){
     const depth=tree.rows.length-1
-    return <>The signer chooses the shape and depth. {tree.shape==='balanced'?<>2<sup>{depth}</sup></>:<>{depth} + 1</>} = <strong>{tree.proofs.length} leaves</strong>. Switching shape changes only the last 16 bytes of the public key.</>
+    return <>{tree.shape==='balanced'?'Balanced':'Unbalanced'} at depth {depth} gives {tree.shape==='balanced'?<>2<sup>{depth}</sup></>:<>{depth} + 1</>} = <strong>{tree.proofs.length} leaves</strong>. Switching shape changes only the last 16 bytes of the public key.</>
   }
   if(focus==='sl_root')return <><strong>Stateless root.</strong> Each triangle groups 64 WOTS-TW keys. Hash all {TOP_LEAVES} leaves in pairs over {XMSS_HEIGHT} levels to get one root.</>
   if(focus==='sf_root')return <><strong>Stateful root.</strong> FXMSS hashes eight WOTS+C public keys in pairs. Its shape and depth affect every leaf address.</>
@@ -139,7 +139,7 @@ function ByteTable({layout,other,focus,pick,preview}:Props) {
           <code>{root.value.match(/.{8}/g)?.join(' ')}</code></div>
       })}
     </div>}
-    <p>Fixed teaching values · Byte positions start at 0.</p>
+    <p>{focus==='seed'?'A signer starts with 48 random bytes. This demo uses a fixed seed.':'Fixed teaching values.'} Byte positions start at 0.</p>
   </div>
 }
 

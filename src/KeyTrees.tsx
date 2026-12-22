@@ -37,10 +37,10 @@ type Ports = Record<string,{left:Point,right:Point,top:number,bottom:number}>
 
 // Copies bypass both hash trees. Draw just one of these four longer
 // connections at a time so it never obscures the other fields.
-function DirectCopy({ports,focus,shape}:{ports:Ports,focus:KeyFocus,shape:Shape}){
+function DirectCopy({ports,focus}:{ports:Ports,focus:KeyFocus}){
   const settings=focus==='sf_structure'
   if(!settings && focus!=='sk_seed' && focus!=='sk_prf' && focus!=='pk_seed')return null
-  const source=ports[settings?shape:'seed_'+focus]
+  const source=ports[settings?'shape':'seed_'+focus]
   const end=ports['secret_'+focus].left
   const x=end.x-3
   const trees=ports.trees
@@ -111,7 +111,7 @@ function Connections({mark,layout,shape,focus}:{mark:KeyFocus,layout:KeyLayout,s
       {[joint,fork].map(({x,y})=><circle key={x} cx={x} cy={y} r="2.2" data-lit={both}/>)}
       {wire(fork,sl,path.top)}
       {wire(fork,{...sf,y:sf.y-9},path.fx && mark!=='sf_structure')}
-      {wire(p[shape].right,{...sf,y:sf.y+9},mark==='sf_structure'||mark==='sf_root')}
+      {wire(p.shape.right,{...sf,y:sf.y+9},mark==='sf_structure'||mark==='sf_root')}
       {wire(p.sl_root.right,p.secret_sl_root.left,mark==='sl_root'||mark==='secret')}
       {wire(p.sf_root.right,p.secret_sf_root.left,mark==='sf_root'||mark==='sf_structure'||mark==='secret')}
     </>
@@ -119,7 +119,7 @@ function Connections({mark,layout,shape,focus}:{mark:KeyFocus,layout:KeyLayout,s
   return <svg ref={ref} className="kf-wires" width="100%" height="100%" aria-hidden="true">
     {ports && <>
       {roots(ports)}
-      {focus===mark&&<DirectCopy key={focus+shape} ports={ports} focus={focus} shape={shape}/>}
+      {focus===mark&&<DirectCopy key={focus+shape} ports={ports} focus={focus}/>}
       {layout.public.parts.map(({name})=><g key={name} className="kf-copy">
         {wire(ports['secret_'+name].right,ports['public_'+name].left,mark==='public'||mark===name||name==='sf_root'&&mark==='sf_structure')}
       </g>)}
@@ -148,7 +148,7 @@ function TreeSketch({tree,top,active}:{tree:FxTree,top:boolean,active:boolean}){
   const r=Math.min(5.8,height/count*.35)
   return <span className="kf-sketch" ref={ref} data-port={top?'sl_root':'sf_root'}>
     <svg key={top?'xmss':tree.shape} width="100%" height="100%" aria-hidden="true">
-      {rows.slice(1).map((row,level)=><g key={level}
+      {rows.slice(1).map((row,level)=><g key={level} className="kf-branches"
         style={{'--delay':(levels-level-1)/levels} as CSSProperties}>
         {row.map(p=>{
           const d=curve(p,rows[level][p.i>>1])
@@ -166,7 +166,7 @@ function TreeSketch({tree,top,active}:{tree:FxTree,top:boolean,active:boolean}){
 }
 
 const roles:Partial<Record<KeyFocus,string>>={
-  sk_seed:'Starts the chains',sk_prf:'Saved for signing',pk_seed:'Used in hashes',
+  sk_seed:'Chain starts',sk_prf:'For signing',pk_seed:'For hashing',
 }
 
 type Props = KeyActions & {
@@ -176,6 +176,7 @@ export function KeyFlow({focus,layout,tree,pick,visit,preview:show,mark,examples
   const {bip}=useBipNames()
   const preview=tracing?undefined:show
   const trace=keyTrace(layout,mark)
+  const overview=!tracing && mark==='seed'
   const part = focus==='secret'||focus==='public'?3:focus==='sl_root'||focus==='sf_root'?2:1
   function stage(n:number,title:string,go:KeyFocus,children:ReactNode) {
     return <section className={'kf-step kf-step-'+n} aria-label={title}>
@@ -194,16 +195,17 @@ export function KeyFlow({focus,layout,tree,pick,visit,preview:show,mark,examples
   function field(row:KeyRow,f:KeyField) {
     const {name,label,start,end}=f
     const input=row==='seed'
-    const hit=input?trace.input(name):trace.copy(name)
+    const hit=input ? trace.input(name) : !overview && trace.copy(name)
+    const showRange=focus===name || (tracing && focus==='seed')
     const comparing=focus==='sf_structure' && (name==='sf_structure'||name==='sf_root')
     return <button key={name} data-port={row+'_'+name} className="kf-field"
       aria-pressed={focus===name} data-hit={hit} aria-controls="kf-calculation" onClick={()=>pick(name)} {...watchKey(preview,name)}
       aria-label={`${rowNames[row]}, ${label}, ${name}, bytes ${start} to ${end-1}`}>
       <Name label={label} symbol={name} bip={bip}/>
-      {input?<><small>{start}–{end-1}</small><span>{roles[name]}</span></>
+      {input?<>{showRange&&<small>{start}–{end-1}</small>}<span>{roles[name]}</span></>
         :comparing?<code className="kf-changed" key={f.value}>{name==='sf_structure'?f.value.slice(0,2)+' '+f.value.slice(2):f.value.slice(0,8)+'…'}</code>
         :focus===name?<small className="kf-offset">Bytes {start}–{end-1}</small>
-        :<span className="kf-ticks" aria-hidden="true">
+        :focus===row&&<span className="kf-ticks" aria-hidden="true">
           {Array.from({length:end-start},(_,i)=><i key={i}/>)}
         </span>}
     </button>
@@ -213,43 +215,43 @@ export function KeyFlow({focus,layout,tree,pick,visit,preview:show,mark,examples
     const active=top?trace.top:trace.fx
     const title=top?'Top XMSS':'FXMSS'
     const leaves=top?TOP_LEAVES:tree.proofs.length
-    const kind=top?'WOTS-TW':'WOTS+C'
+    const path=top?'Stateless':'Stateful'
     return <div className="kf-tree" data-lit={active}>
       <button className="kf-open" data-root={name} onClick={()=>visit(name)} {...watchKey(preview,name)}
-        aria-label={top?'Explore the top XMSS tree, 512 WOTS-TW leaves':
-          `Explore the ${tree.shape} FXMSS tree, ${leaves} WOTS+C leaves`}>
-        <span className="kf-tree-name"><b>{title} <Icon name="inspect" size={14}/></b>{top?'Stateless':'Stateful'}</span>
+        aria-label={top?`Stateless, explore the top XMSS tree, ${leaves} WOTS-TW leaves`:
+          `Stateful, explore the ${tree.shape} FXMSS tree, ${leaves} WOTS+C leaves`}>
+        <span className="kf-tree-name"><b>{path}</b><span>{title} <Icon name="inspect" size={14}/></span></span>
         <TreeSketch tree={tree} top={top} active={active}/>
       </button>
       <button className="kf-out" data-plain={!bip} aria-controls="kf-calculation" aria-pressed={focus===name} {...watchKey(preview,name)} onClick={()=>pick(name)}
-        aria-label={`Inspect the ${top?'stateless':'stateful'} root, ${name}`}>
-        <span>{leaves} <span>{kind} </span><span>leaves</span></span>
-        <Name bip={bip} symbol={name} label={top?'Stateless root':'Stateful root'}/>
+        aria-label={`Inspect the ${path.toLowerCase()} root, ${name}, ${leaves} leaves`}>
+        <span>{leaves} leaves</span>
+        <Name bip={bip} symbol={name} label={path+' root'}/>
       </button>
     </div>
   }
   return <div className="kf-flow" role="group" aria-label="How SHRINCS makes a key pair"
-    data-tracing={tracing} onClick={e=>{if(!(e.target as Element).closest('button'))clear()}}>
+    data-overview={overview} data-tracing={tracing} onClick={e=>{if(!(e.target as Element).closest('button'))clear()}}>
     <Connections mark={mark} layout={layout} shape={tree.shape} focus={focus}/>
-    {stage(1,'Split the seed','seed',<>
+    {stage(1,'Split one seed','seed',<>
       {label('seed')}
       <div className="kf-stack kf-seed" data-lit={mark==='seed'}>
         {layout.seed.parts.map(f=>field('seed',f))}
       </div>
       <button className="kf-label kf-settings" aria-controls="kf-calculation" aria-pressed={focus==='sf_structure'} onClick={()=>pick('sf_structure')}
-        {...watchKey(preview,'sf_structure')} aria-label="FXMSS settings, sf_structure, 2 bytes">
-        <b>FXMSS settings</b><small>2 B</small>
+        {...watchKey(preview,'sf_structure')} aria-label="FXMSS shape and depth, sf_structure, 2 bytes">
+        <b>FXMSS shape</b>
+        {(mark==='sf_structure'||mark==='sf_root')&&<small>Depth {tree.rows.length-1}</small>}
       </button>
-      <div className="kf-options" data-hit={trace.input('sf_structure')} role="group" aria-label="FXMSS tree shape">
-        {(['balanced','unbalanced'] as const).map(s=><button key={s} data-port={s} onClick={()=>choose(s)} aria-pressed={s===tree.shape}
+      <div className="kf-options" data-port="shape" data-hit={trace.input('sf_structure')} role="group" aria-label="FXMSS tree shape">
+        {(['balanced','unbalanced'] as const).map(s=><button key={s} onClick={()=>choose(s)} aria-pressed={s===tree.shape}
           aria-label={s==='balanced'?'Balanced':'Unbalanced'} aria-description={'Depth '+(examples[s].rows.length-1)} {...watchKey(preview,'sf_structure')}>
           <ShapeIcon shape={s}/>{s==='balanced'?'Balanced':'Unbalanced'}
-          <small>Depth {examples[s].rows.length-1}</small>
         </button>)}
       </div>
     </>)}
     {stage(2,'Build two roots','sl_root',<>{build(true)}{build(false)}</>)}
-    {stage(3,'Assemble the keys','public',<>
+    {stage(3,'Form a key pair','public',<>
       {(['secret','public'] as const).map(row=><div key={row} className={'kf-key kf-'+row}>
         {label(row)}
         <div className="kf-stack" data-lit={mark===row}>{layout[row].parts.map(f=>field(row,f))}</div>

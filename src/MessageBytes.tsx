@@ -3,6 +3,7 @@ import type { Destination } from './digest.ts'
 import type { Location } from './hashLesson.ts'
 import { SignatureR } from './MessageGraph.tsx'
 import { Icon } from './Icons.tsx'
+import { DigestSplit } from './FormulaLink.tsx'
 import { difference } from './messageTrace.ts'
 import type { MessageExperiment } from './useMessageExperiment.ts'
 import './messageBytes.css'
@@ -130,7 +131,7 @@ export function PositionBytes({lab,full}:{lab:MessageExperiment,full?:string}){
       <span>Chain {pair*2+1} <code>{four(low)} → {low}</code></span>
     </div>
     {full&&<details><summary>Full SHA-256 result <Icon name="down" size={13}/></summary>
-      <code className="ah-full">{full.slice(0,32)}<span>{full.slice(32)}</span></code></details>}
+      <DigestSplit kept={full.slice(0,32)} discarded={full.slice(32)}/></details>}
   </section>
 }
 

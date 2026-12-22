@@ -85,7 +85,6 @@ button.mb-strip .mb-caption { color:var(--accent); border-image-source:linear-gr
 .mb-positions summary { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--accent); padding-block:5px; width:fit-content }
 .mb-positions details[open] summary svg { transform:rotate(180deg) }
 .mb-positions summary:hover { text-decoration:underline; text-underline-offset:3px }
-.mb-positions .ah-full { overflow-wrap:anywhere; line-height:1.6; font-size:13px }
 @media(max-width:760px) {
   .mb-positions .mb-row { grid-template-columns:repeat(8,1fr) }
   .mb-decode { gap:7px 14px }

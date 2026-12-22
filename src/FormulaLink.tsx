@@ -2,6 +2,14 @@ import { useCalculationChoice } from './Calculation.tsx'
 import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import './formula.css'
 
+// A cut to 16 bytes has the same meaning in chain, tree and message results.
+export function DigestSplit({kept,discarded}:{kept:string,discarded?:string|null}){
+  return <dl className="digest-split">
+    <dt>Keep</dt><dd><code>{kept}</code></dd>
+    <dt>Discard</dt><dd>{discarded ? <s><code>{discarded}</code></s> : discarded===null ? 'Digest unavailable' : '…'}</dd>
+  </dl>
+}
+
 // A single elbow connects the selected ingredient to the panel beneath it.
 // Measure the actual token so this still lands correctly after wrapping,
 // font loading, and changes in the selected function or chain position.

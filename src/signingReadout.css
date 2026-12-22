@@ -27,7 +27,6 @@
 .sn-nav button:disabled,.sn-scrub button:disabled { opacity:.42; cursor:default }
 .sn-nav button:not(:disabled):hover,.sn-nav a:hover,.sn-link-btn:hover { text-decoration:underline; text-underline-offset:4px }
 .sn-nav button:first-child:not(:disabled):hover,.sn-scrub button:not(:disabled):hover { background:var(--wash); border-radius:4px }
-.sn-tools .fn-trigger { order:0 }
 .sn-tools .fn-trigger+div { flex:1 0 100%; min-width:0; order:7 }
 .sn-tools { margin-top:10px; gap:5px 19px }
 #sn-bytes { flex:1 0 100%; min-width:0; order:6; scroll-margin-block:12px }

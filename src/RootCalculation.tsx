@@ -31,8 +31,7 @@ function PairHash({path,round,data,hash}:Pick<Readout,'path'|'data'> & {round:nu
         <Field label={'Right · '+right} value={hex(parts[3])}/>
       </>,
     }}
-    method={{name:'H(pk_seed, ADRS, left ∥ right)',operand:'left ∥ right',message:'left ∥ right',
-      explanation:'Hash the two children with the public seed and the address of their parent. Keep the first 16 bytes.'}}/>
+    operand="left ∥ right"/>
 }
 
 function StartOrChain({chains,chain,position}:{chains?:ChainData,chain:number,position:number}){

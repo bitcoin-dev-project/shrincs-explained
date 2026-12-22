@@ -70,9 +70,8 @@ export function KeyLesson({examples,view,topLeaf}: {examples:Record<Shape,FxTree
     else inspect('sf_structure')
   }
   function clear(){
-    p.pause()
-    preview(undefined)
-    trace(false)
+    // Return to the overview without undoing the chosen tree shape.
+    jump(0)
   }
   function reset() {
     setShape('balanced')
@@ -117,7 +116,7 @@ export function KeyLesson({examples,view,topLeaf}: {examples:Record<Shape,FxTree
     <main className="kp-lesson">
       <div className="kp-heading">
         <h1>Key generation</h1>
-        <p>Sign with the secret key. Verify either path with <strong>one public key</strong>.</p>
+        <p>Both signing paths share <strong>one public key</strong>.</p>
         {toggle}
       </div>
       <div ref={p.root} className="kf-lesson" data-playing={p.playing||p.progress.current<1}>

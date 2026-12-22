@@ -30,8 +30,9 @@ export function columnFor(focus:SignFocus) {
   return n<2?0:n<6?1:n<9?2:3
 }
 
-export function signLabels(sf:boolean) {
-  return ['Inputs',sf?'Reserve leaf':'Check state','Bind message','Derive R','First hash','Digest',
+export function signLabels(sample:SigningSample) {
+  const sf=sample.path==='stateful'
+  return ['Inputs',sf?'Reserve leaf '+sample.slot:'Check state','Bind message','Derive R','First hash','Digest',
     sf?'Find positions':'Split digest',sf?'WOTS+C':'FORS',sf?'FXMSS path':'Hypertree','Signature']
 }
 

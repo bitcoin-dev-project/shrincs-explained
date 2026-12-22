@@ -102,17 +102,15 @@ export function ChainHash({ operation, cell, generating, initialTopic }: {
   const tw = parts[1][9] < 16
   const count = tw ? 35 : 32
   const previous = position - 1
-  const source = prf ? 'sk_seed' : 'x[' + previous + ']'
   const fromSignature = !generating && previous === start
   const sourceText = prf
     ? 'The signer uses this private seed to derive all ' + count + ' starts. The verifier never needs it. This example uses a public test value.'
     : fromSignature ? 'The verifier takes these 16 bytes from the signature and starts hashing here. Earlier positions are unnecessary.'
     : previous === 0 ? 'The PRF produced these 16 bytes for chain ' + chain + '. They go into the first hash with the address for step 0.'
     : 'The first 16 bytes of the previous hash become the input here. Hash them with the address for step ' + previous + ' to get position ' + position + '.'
-  const methodText = prf
-    ? 'The pseudorandom function (PRF) hashes the three inputs in order. The first half of the digest starts chain ' + chain + '.'
-    : 'The chain function F hashes the three inputs in order. ' + (position === TIP ?
-      'The first half becomes one of the ' + count + ' tips that form the public key.' : 'The first half becomes position ' + position + '.')
+  const explanation = prf ? 'The PRF starts chain ' + chain + ' with these bytes.'
+    : position === TIP ? 'This tip is one of ' + count + ' inputs to the public key hash.'
+    : undefined
   return <HashFlow initialTopic={initialTopic} parts={parts} result={digest.slice(0, 32)}
     caption={position === TIP ? 'Tip at 15' : 'Position ' + position}
     address={addressTopic(parts[1], tw ? prf ? 'WotsTwPrf' : 'WotsTwHash' : prf ? 'WotsCPrf' : 'WotsCHash', prf ? 'Chain ' + chain : 'Step ' + previous)}
@@ -122,10 +120,7 @@ export function ChainHash({ operation, cell, generating, initialTopic }: {
       meta: prf ? '16 bytes' : (fromSignature ? 'Signature' : 'Previous result') + ' · 16 bytes',
       content: <><p>{sourceText}</p><code>{hex(parts[2])}</code></>,
     }}
-    method={{
-      name: prf ? 'PRF(pk_seed, sk_seed, ADRS)' : 'F(pk_seed, ADRS, ' + source + ')',
-      message: source, explanation: methodText, digest,
-    }}
+    digest={digest} explanation={explanation}
     notice={changed && <p className="changed-input">This hash uses the modified value at position {start}.</p>} />
 }
 

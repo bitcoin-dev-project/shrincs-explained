@@ -6,11 +6,11 @@ import { BoundMessage, MessageOutput, PositionBytes, RandomizerBytes } from './M
 import { GrindingDiagram, GrindOutcome } from './GrindingDiagram.tsx'
 import { MessageControls, MessageGraph } from './MessageGraph.tsx'
 import { useMessageExperiment } from './useMessageExperiment.ts'
-import { FamilyButton, FunctionFamilies } from './FunctionFamilies.tsx'
+import { FunctionFamilies } from './FunctionFamilies.tsx'
 import { isRoleInput } from './hashFamilies.ts'
 import { BipCode } from './BipCode.tsx'
 import { hashSteps, processSteps } from './bipSteps.ts'
-import { FormulaLink } from './FormulaLink.tsx'
+import { DigestSplit, FormulaLink } from './FormulaLink.tsx'
 import { useEffect, type ReactNode, useMemo, useRef, useState } from 'react'
 import { landmarks, nextHash, pathLeaf, sourceOf } from './addressFlow.ts'
 import { AddressGraph } from './AddressGraph.tsx'
@@ -103,40 +103,31 @@ function Equation({at,call,before,choice,toggle,children,follow,advance,setWord,
   const operand=choice!==undefined&&choice>=0?call.terms[choice]:undefined
   const result=full?.slice(0,length)
   const output=sourceLabel(at,call)
-  const [anchor,setAnchor]=useState<'hash'|'crop'|'result'>('hash')
-  function digestControl(part:typeof anchor) {
-    return {
-      'aria-expanded':choice===-1, 'aria-controls':'ah-ingredient',
-      'data-anchor':choice===-1&&(resultView?'result':anchor)===part,
-      onClick:()=>{setAnchor(part);toggle(-1)},
-    }
-  }
   const terms=call.terms.map(({label},i)=><span key={i} className="ah-term">
     {i>0&&<span className="ah-symbol" title={i===keyEnd?'Separate HMAC key from data':'Concatenate the bytes'}>{i===keyEnd?',':'∥'}</span>}
     <button aria-pressed={focus===i} aria-controls="ah-ingredient" data-anchor={focus===i}
       data-key-term={choice===familyChoice&&isRoleInput(call.name,label)||undefined}
       onClick={()=>toggle(i)}>{receivedEdit&&label==='R'?'R′':label}</button>
-    {i===call.terms.length-1&&<>){crop&&<button {...digestControl('crop')} title="Keep the first 16 bytes">[:16]</button>}</>}
+    {i===call.terms.length-1&&<>){crop&&<span title="Keep the first 16 bytes">[:16]</span>}</>}
   </span>)
   return <section ref={box} className="ah-calculation" aria-label="Hash calculation" onKeyDown={e=>{
     if(e.key==='Escape'&&choice!==undefined){
-      box.current?.querySelector<HTMLButtonElement>('[data-anchor=true]')?.focus({preventScroll:true})
+      if(choice===familyChoice)document.getElementById('ah-compare')?.focus()
+      else box.current?.querySelector<HTMLButtonElement>('button[data-anchor=true]')?.focus({preventScroll:true})
       toggle(choice)
     }
   }}>
     <div className="ah-formula" data-linked={focus!==undefined}>
       <div className="formula-expression ah-expression">
-        <span className="ah-left"><button className="fn-symbol" type="button"
-          data-anchor={choice===familyChoice} aria-expanded={choice===familyChoice}
-          title={'Compare '+call.name+' with other functions'} aria-controls="ah-ingredient"
-          onClick={()=>toggle(familyChoice)}>{at.node==='inner'?'inner':call.name}</button> =</span>
-        <span><button {...digestControl('hash')}>{hash}</button>(</span>
+        <span className="ah-left"><strong className="fn-symbol" data-anchor={choice===familyChoice}>{at.node==='inner'?'inner':call.name}</strong> =</span>
+        <span><strong className="formula-hash">{hash}</strong>(</span>
         {terms.slice(0,-1)}
         <span className="ah-tail">
           {terms.at(-1)}
           <span className="ah-output">
             <span aria-hidden="true">→</span>
-            <button {...digestControl('result')} aria-label={output+', full '+hash+' result'}>
+            <button aria-label={output+', full '+hash+' result'} aria-controls="ah-ingredient"
+              aria-expanded={choice===-1} data-anchor={choice===-1} onClick={()=>toggle(-1)}>
               <strong>{output}</strong>
               {before?.fixed&&full!==''&&<code title={result}>{result?result.slice(0,10)+'…':'…'}</code>}
               {full===''&&<span role="status">Hash unavailable</span>}
@@ -161,7 +152,7 @@ function Equation({at,call,before,choice,toggle,children,follow,advance,setWord,
             {advance&&result&&<button className="ah-follow" onClick={advance.run}>{advance.label}<Icon name="right" size={14}/></button>}
           </div>
           {call.hmac&&<HmacSteps call={call}/>}
-          {full&&<code className="ah-full">{full.slice(0,length)}{crop&&<span>{full.slice(length)}</span>}</code>}
+          {full&&(crop?<DigestSplit kept={full.slice(0,length)} discarded={full.slice(length)}/>:<code>{full}</code>)}
           {result&&before?.fixed&&<div className="ah-trial"><span>Original</span><code>{before.call.result}</code></div>}
         </div>:children}
     </div>
@@ -252,10 +243,16 @@ export function AddressLesson({samples,address,split,exampleFunction,messageTarg
     preview(undefined)
     select(n===choice||!grinding&&call.address&&n===2?undefined:n)
   }
-  function compare(){
-    show(undefined)
-    toggle(familyChoice)
-  }
+  const compareButton=<button type="button" className="ah-open" id="ah-compare"
+    title="Compare the roles, inputs and outputs of the SHRINCS hash functions"
+    aria-expanded={comparing} aria-controls="ah-ingredient" onClick={event=>{
+      toggle(familyChoice)
+      if(!comparing&&event.detail===0)requestAnimationFrame(()=>{
+        document.querySelector<HTMLButtonElement>('#ah-ingredient .fn-list [aria-pressed=true]')?.focus()
+      })
+    }}>
+    Compare functions <Icon name={comparing?'minus':'plus'} size={15}/>
+  </button>
   function chooseType(kind:AddressKind){
     const next=kind===call.kind?at:visitKind(kind,at)
     const target=callAt(samples,next)
@@ -372,9 +369,7 @@ export function AddressLesson({samples,address,split,exampleFunction,messageTarg
     <div className={'ah-intro'+(message?' mf-intro':'')}>
       {message?<MessageControls {...{at,go,lab,context}}/>:outside?<p>That address is outside this signing path. Here’s an example on the sample path.</p>:
         <HashRoute {...{samples,at,jump}}/>}
-      {!message&&<button className="ah-open" aria-expanded={comparing} aria-controls="ah-ingredient" onClick={compare}>
-        <span>Compare functions</span> <Icon name={comparing?'minus':'plus'} size={15}/>
-      </button>}
+      {!message&&compareButton}
     </div>
     {destination?<section className="ah-digest-map">
       <div className="ah-digest-heading">
@@ -408,7 +403,7 @@ export function AddressLesson({samples,address,split,exampleFunction,messageTarg
         onClick={()=>setView({at,prev,fixed:fixed?undefined:at})}>
         <span/>Keep input fixed
       </button>}
-      <FamilyButton name={call.name} open={comparing} controls="ah-ingredient" toggle={compare}/>
+      {message&&compareButton}
       <BipCode steps={hashSteps(call,at,pathLeaf(samples,at),choice===undefined?fields?.chosen:undefined)}/>
     </div>
     <Equation compact={grinding} at={at} call={call} before={before} choice={choice} toggle={toggle} reveal={inspection!=='counter'}

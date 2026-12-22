@@ -103,10 +103,7 @@ function useTipHash(chains:ChainData,asLeaf?:boolean) {
           </ol>
         </>,
       }}
-      method={{
-        name: formula, message: `tip[0] ∥ … ∥ tip[${n-1}]`,
-        explanation: 'Hash the padded seed, address and all ' + n + ' tips together once. The first 16 bytes form this leaf’s public key.',
-      }} />
+      explanation={'These bytes form the public key for leaf ' + chains.leaf + '.'} />
   return {tw,tips,n,formula,flow}
 }
 
@@ -162,10 +159,7 @@ export function PairEquation({ left, right, result, depth, index, siblingFirst, 
           <Field label={labels[1]} value={right} />
         </>,
       }}
-      method={{
-        name: formula, message: 'left ∥ right', operand: inputs?.join(' ∥ ') ?? 'left ∥ right',
-        explanation: 'Hash the padded seed, parent address and ordered pair once. The first 16 bytes become the ' + parent.toLowerCase() + '.',
-      }} />}>
+      operand={inputs?.join(' ∥ ') ?? 'left ∥ right'} />}>
     {!linked && <>
       <p>{order} Divide by two and round down to get parent index {index}.</p>
       <PlainHashBytes parts={parts} labels={labels} result={result} />

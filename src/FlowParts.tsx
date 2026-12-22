@@ -83,7 +83,11 @@ export function FlowReadout<T extends string>({title,formula,selection:key,playi
     onKeyDown={e=>{
       if(e.key!=='Escape'||e.defaultPrevented)return
       if(part){select(undefined);preview();e.preventDefault()}
-      else if(expanded&&!target){show(false);e.preventDefault()}
+      else if(expanded&&!target){
+        e.currentTarget.querySelector<HTMLButtonElement>('.kf-bytes-toggle')?.focus({preventScroll:true})
+        show(false)
+        e.preventDefault()
+      }
     }}>
     <div ref={panel} className="kf-meaning" tabIndex={-1}>
       <p aria-live={playing?'off':'polite'} aria-atomic="true">{formula.note}</p>
@@ -108,6 +112,7 @@ export function FlowReadout<T extends string>({title,formula,selection:key,playi
         if(!expanded)requestAnimationFrame(()=>document.getElementById('sn-bytes')?.firstElementChild?.scrollIntoView({block:'nearest'}))
       }}>{expanded?'Hide bytes':'Show bytes'} <Icon name={expanded?'minus':'plus'} size={14}/></button>}
       <BipCode steps={formula.steps} pause={pause}/>
+      {family.trigger}
       {family.panel}
       {tools}
       <div id="sn-bytes" hidden={!expanded||target}>

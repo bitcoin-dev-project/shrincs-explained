@@ -46,7 +46,7 @@ function MessageHash({sample,change,split}:Pick<Props,'sample'|'change'> & {spli
   }
   type Term=keyof typeof inputs
   const [picked,pick]=useState<Term>('message')
-  const family=useMessageFamily('H_msg_sl')
+  const family=useMessageFamily('H_msg_sl','symbol')
   const term=(key:Term)=><button aria-pressed={!family.open&&picked===key} data-key-term={family.highlight(key)}
     onClick={()=>{family.close();pick(key)}}>{inputs[key][0]}</button>
   const [label,note,bytes]=inputs[picked]
@@ -55,7 +55,7 @@ function MessageHash({sample,change,split}:Pick<Props,'sample'|'change'> & {spli
     <div className="fs-message" role="group" aria-label="Stateless message digest calculation">
       <div>{term('M')} = {term('context')} ∥ {term('sf_root')} ∥ {term('message')}</div>
       <div>{term('inner')} = SHA-256({term('R')} ∥ {term('pk_seed')} ∥ {term('sl_root')} ∥ {term('M')})</div>
-      <div>{family.symbol} = SHA-256({term('R')} ∥ {term('pk_seed')} ∥ {term('inner')} ∥ {term('zeros')})</div>
+      <div>{family.trigger} = SHA-256({term('R')} ∥ {term('pk_seed')} ∥ {term('inner')} ∥ {term('zeros')})</div>
     </div>
     {family.panel}
     <div aria-live="polite" hidden={family.open}>
@@ -121,8 +121,7 @@ function Secret({original,branch,edited}:{original:Forest,branch:ForsTree,edited
         <p>The signer keeps the seed private and changes the address for each leaf. Only the derived value goes into the signature. This demo uses a fixed public seed.</p>
         <code>{hex(parts[2])}</code>
       </>}}
-      method={{name:'PRF(pk_seed, sk_seed, ADRS)',message:'sk_seed',operand:'secret seed',
-        explanation:'The leaf address makes the PRF output specific to this tree and leaf.'}}/>
+      operand="secret seed" explanation="The leaf address makes the PRF output specific to this tree and leaf."/>
     <div className="hash-source"><BipCode steps={[
       step('fors_sk_gen','Secret','node_index = '+index),step('PRF','PRF'),step('ForsPrf','ADRS'),
     ]}/></div>
@@ -139,10 +138,8 @@ function NodeHash({parts,caption,result,labels,index,explanation}:{
       content:<>{explanation}<Field label={labels?'Left · '+labels[0]:'Left child'} value={hex(parts[2])}/>
         <Field label={labels?'Right · '+labels[1]:'Right child'} value={hex(parts[3])}/></>}
       : {label:'Secret value',symbol:'M_1',preview:'16 B',meta:'Leaf input',content:<>{explanation}<code>{hex(parts[2])}</code></>}}
-    method={pair ? {name:'H(pk_seed, ADRS, left ∥ right)',message:'left ∥ right',operand:labels?.join(' ∥ ')??'left ∥ right',
-      explanation:'The left child always comes first. The address identifies the parent at its new height.'}
-      : {name:'F(pk_seed, ADRS, secret)',message:'secret',operand:'secret',
-        explanation:'F hashes one secret at its leaf address, at height zero.'}}/>
+    operand={pair ? labels?.join(' ∥ ')??'left ∥ right' : 'secret'}
+    explanation={pair ? 'The left child comes first.' : 'This is the leaf at height zero.'}/>
 }
 
 function PathHash({forest,branch,height:h}:{forest:Forest,branch:ForsTree,height:number}) {
@@ -213,8 +210,7 @@ export function ForsKeyFlow({forest,n=0,fromHypertree=false,edited=false,selectT
           </div>
           <Field label={'Root '+i+' · leaf '+trees[i].position} value={hex(trees[i].root)}/>
         </>}}
-      method={{name:'T_k(pk_seed, ADRS, roots)',message:'root[0] ∥ … ∥ root[9]',operand:'10 roots',
-        explanation:'Hash the padded public seed, address and roots in order. Take the first 16 bytes.'}}/>
+      operand="10 roots" />
     <div className="hash-source fs-source">
       {!edited && <a className="lesson-link" href={fromHypertree?signing?.fors??'#fors':signing?.hypertree??'#hypertree'}>
         {fromHypertree?'Explore the ten trees →':'Follow the hypertree →'}</a>}

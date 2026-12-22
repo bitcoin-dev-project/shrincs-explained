@@ -281,7 +281,6 @@ button.ah-peer::after { content:""; position:absolute; inset:-5px }
 .ah-detail code { color:var(--ink); display:block; line-height:1.7; overflow-wrap:anywhere; font-size:14px }
 .ah-detail > code,.ah-words { margin-top:14px }
 .ah-words { flex-wrap:wrap; gap:7px 14px }
-.ah-full span { color:var(--muted); text-decoration:line-through }
 .ah-hmac { margin-top:9px; font-size:13px; line-height:1.55 }
 .ah-hmac .ah-inner { min-height:1.7em }
 .ah-hmac p,.ah-hmac .ah-inner { margin-bottom:8px }

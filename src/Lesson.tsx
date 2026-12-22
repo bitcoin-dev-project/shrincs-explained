@@ -135,7 +135,7 @@ export function Header({ pause, page, leaf, path, inChains = false, inFors = fal
                 <dt>Jump to start or tip</dt><dd><kbd>Home</kbd> <kbd>End</kbd></dd>
                 <dt>Read the selected equation</dt><dd><kbd>Enter</kbd></dd></>
                 :<><dt>Open a tree or inspect bytes</dt><dd><kbd>Enter</kbd></dd></>}
-              <dt>{path?'Restore contrast or go back':'Restore full contrast'}</dt><dd><kbd>Esc</kbd></dd>
+              <dt>{path?'Restore contrast or go back':'Return to the key overview'}</dt><dd><kbd>Esc</kbd></dd>
             </dl>
             <p>{path?'Tab to the chains, then use the arrow keys. Choose a leaf to trace its inputs through each pair to the root.'
               :'Select a field to see its bytes. Open a tree to explore the chains and the hashes that produce its root.'}</p>

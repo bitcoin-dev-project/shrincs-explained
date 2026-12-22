@@ -95,7 +95,7 @@ export function ForestView({forest,stage,selected,changed=null,choose,zoom,aggre
   return <div ref={scene.ref} className={'fs-scene fs-forest'+(sideways?' sideways':'')+(editing?' edited':'')+
       (joined?' fs-attached':'')+(frozen?' fs-complete':'')}
     data-collect={stage===5||collecting||undefined} data-stage={stage} role="group" aria-label="Ten FORS trees, one selected leaf per tree">
-    <p className="sr-only">The diagram groups 8,192 leaves into four triangles in each tree. The number in a circle identifies the tree. Choose a digest group to select a tree, or open its branches to follow the proof.</p>
+    <p className="sr-only">The diagram groups 8,192 leaves into four triangles in each tree. The number in a circle identifies the tree. Select a leaf number to see its digest bits, or open the branches to follow a proof.</p>
     <svg width="100%" height="100%" className="fs-svg" aria-hidden="true">
       <defs><pattern id="fs-signed" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
         <rect width="4" height="4" fill="var(--paper)"/><path d="M2 0v4" stroke="var(--accent)" strokeWidth="1.6"/>
@@ -128,13 +128,13 @@ export function ForestView({forest,stage,selected,changed=null,choose,zoom,aggre
       <i>T<sub>k</sub></i> {!sideways && <>10 roots <Icon name="inspect" size={13}/></>}
     </button>
     {sideways && <div className="fs-headings">
-      <button onClick={digest} aria-controls="calculation-panel">13 bits <Icon name="plus" size={10}/></button><span aria-hidden="true" style={{right:w-root+span+18}}>Leaf</span>
+      <button onClick={digest} aria-controls="calculation-panel" title="Message digest">10 × 13 bits <Icon name="plus" size={10}/></button>
       <span aria-hidden="true" style={{left:root}}>Tree</span>
     </div>}
     {forest.trees.map((t,i)=>{
       const {center,bounds,tip}=columns[i]
       const edited = i===changed
-      const bitLabel = 'Bits '+(i*13)+'–'+(i*13+12)
+      const bitLabel = 'Bits '+(i*FORS_HEIGHT)+'–'+((i+1)*FORS_HEIGHT-1)
       return <div style={stagger(i)} className={'fs-lane'+(i===active?' focus':'')+(edited?' changed':'')} key={i}
         onFocus={e=>{if(e.target.matches(':focus-visible')) setHover(i)}} onBlur={()=>setHover(null)}
         onPointerEnter={e=>{if(e.pointerType==='mouse') setHover(i)}} onPointerLeave={()=>setHover(null)}>
@@ -145,11 +145,9 @@ export function ForestView({forest,stage,selected,changed=null,choose,zoom,aggre
           aria-label={'Show digest bits for tree '+i+', leaf '+t.position} title={bitLabel+' · leaf '+t.position}/>
         <button className="fs-group" title={'Show '+bitLabel.toLowerCase()} style={sideways ? {top:center,left:0,width:root-span-16,height:layout.pitch-1}
           : {left:center,top:h-70,width:layout.pitch-3}}
-          aria-label={`Select tree ${i}, ${bitLabel}, ${t.bits}, leaf ${t.position}`}
+          aria-label={`Select tree ${i}, leaf ${t.position}, ${bitLabel}`}
           aria-pressed={selected===i} onClick={()=>choose(i)}>
-          <span className="fs-choice">{!sideways && 'Leaf '}{t.position}</span>
-          <span className="fs-binary" aria-hidden="true">{[...t.bits].map((bit,j)=>
-            <i key={j} className={bit==='1'?'one':''}>{bit}</i>)}</span>
+          <span className="fs-choice">Leaf {t.position}</span>
         </button>
       </div>
     })}

@@ -13,7 +13,6 @@ export type TreeTrace = {
 
 export function GrindHash({ chains, counter, mapped }: { chains: Pick<Chains,'keyIndex'|'leafHeight'|'leaf'|'treeShape'|'treeDepth'|'digest'|'counter'>, counter: number, mapped: string }) {
   const parts = hashInput.grind(chains, counter)
-  const formula = <><i>G</i> = <i>H</i><sub>grind</sub>(pk_seed, ADRS, digest, {counter})</>
   return <HashFlow parts={parts} result={mapped} caption="32 digits"
     address={addressTopic(parts[1], 'WotsCGrind', 'Leaf ' + chains.leaf)}
     input={{
@@ -27,10 +26,8 @@ export function GrindHash({ chains, counter, mapped }: { chains: Pick<Chains,'ke
         </div>
       </>,
     }}
-    method={{
-      name: formula, message: 'digest ∥ zeros(8) ∥ counter', operand: 'digest ∥ 8 zeros ∥ counter',
-      explanation: 'The verifier hashes these inputs once. Each hexadecimal digit of the first 16 bytes sets a starting position from 0 to 15.',
-    }} />
+    operand="digest ∥ 8 zeros ∥ counter"
+    explanation="Each hexadecimal digit selects a starting position from 0 to 15." />
 }
 
 function Mapping({ chains, index, frame, pause }: {

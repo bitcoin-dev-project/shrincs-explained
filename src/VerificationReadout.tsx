@@ -185,7 +185,7 @@ export function VerificationReadout(props:Props){
   const last=trace.proof.kind==='stateful'?trace.proof.siblings.length-1:5*xmssWords-1
   return <FlowReadout title="Verification" {...{formula,preview,playing,pause}}
     selection={[trace.path,trace.digest,trace.address,trace.edit,focus,first,second,probe,props.byte].join('/')}
-    bytes={field||compare&&!stopped?false:undefined}
+    bytes={field?false:compare&&!stopped?<RootTable {...props}/>:undefined}
     navigation={<>
       <button aria-label="Previous verification step" title={labels[step-1]} disabled={!step} onClick={()=>jump(step-1)}>
         <Icon name="left" size={16}/><span>Back</span>
@@ -224,7 +224,6 @@ export function VerificationReadout(props:Props){
     </div>}
     {focus==='positions'&&<Positions {...props}/>}
     {isProof&&<ProofGuide {...props}/>}
-    {compare&&!stopped&&<RootTable {...props}/>}
     {edited&&(compare||focus==='signature'||focus==='message'&&trace.edit==='message')&&<Difference {...props}/>}
   </FlowReadout>
 }
