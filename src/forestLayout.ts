@@ -41,7 +41,7 @@ export type Column = ReturnType<ForestLayout['column']>
 
 // One branch from each fork follows the chosen index. Keep that branch
 // to the left for a 0 and to the right for a 1, including at the edges.
-export function forsPath(position:number,{width,height}:Area) {
+export function forsPath(position:number,{width,height}:Area, miniature=false) {
   const cols = [0]
   const sides:number[] = []
   for (let i=FORS_HEIGHT-1;i>=0;i--) {
@@ -51,13 +51,14 @@ export function forsPath(position:number,{width,height}:Area) {
   }
   const min = Math.min(...cols,...sides), max = Math.max(...cols,...sides)
   const narrow = width<450
-  const pad = narrow ? 38 : 106
-  const unit = Math.min(narrow ? 42:74,(width-2*pad)/(max-min))
+  const pad = miniature ? 4 : narrow ? 38 : 106
+  const unit = Math.min(miniature ? 9 : narrow ? 42:74,(width-2*pad)/(max-min))
   const x = (i:number)=>width/2 + (i-(min+max)/2)*unit
-  const pitch = (height-77)/FORS_HEIGHT
+  const top = miniature ? 3 : 36
+  const pitch = (height-top-(miniature ? 3 : 41))/FORS_HEIGHT
   const radius = Math.min(narrow?9.5:12,pitch*.375)
   const nodes = cols.map((c,h)=>({
-    x:x(c),y:36+pitch*(FORS_HEIGHT-h),sibling:h===FORS_HEIGHT?null:x(sides[h]),
+    x:x(c),y:top+pitch*(FORS_HEIGHT-h),sibling:h===FORS_HEIGHT?null:x(sides[h]),
     bit:(position>>h)&1,height:h,
   }))
   return {nodes,pitch,radius}

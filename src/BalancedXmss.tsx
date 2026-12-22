@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { edge, point, SubtreeFocus, subtreeOutline, XmssShape } from './XmssShape.tsx'
 import { useScene } from './DiagramPlayer.tsx'
+import { LayerChains, previewWidth } from './ChainPreview.tsx'
 import { Icon } from './Icons.tsx'
 import { TOP, type HyperLayer } from './hyperPath.ts'
 import { childTree, leafWindow, numberLabel, subtree, treeLevels } from './hyperStructure.ts'
@@ -32,13 +33,19 @@ export function BalancedXmss({layer,step,height,leaf,choose,jump,inspect,chains,
   const lo=group[0], hi=group[group.length-1]
   const left=(index:number)=>layout.left+layout.span*index/TOP_LEAVES
   const lens=available-67
+  const anchor=34+(leaf-lo+.5)*(width-68)/group.length
+  const stacked=width<540
+  const caption=isSample && !stacked ? {
+    width:Math.max(anchor,width-anchor)-previewWidth/2-14,
+    left:anchor>width/2?0:'auto',right:0,
+  } : undefined
   const track={top:base,left:left(.5)-7,width:layout.span*(TOP_LEAVES-1)/TOP_LEAVES+14}
   const root=layer===TOP?'Rebuilt root':'Layer '+layer+' root'
   const label=(h:number)=>'Hash at height '+h
   const description=<><b>Leaf {leaf}</b> · {layer===0?'Signs a FORS public key':
     'Signs the root of tree '+numberLabel(childTree(layer,step.tree,leaf))+' in layer '+(layer-1)}</>
   function move(index:number) { choose(Math.max(0,Math.min(TOP_LEAVES-1,index))) }
-  return <div className="hp-closeup hp-unfolded" data-layer={layer}>
+  return <div className="hp-closeup hp-unfolded" data-layer={layer} data-stacked={stacked}>
     {children}
     <div className="hx-tree" ref={ref} role="group" aria-label={'Balanced XMSS tree with '+TOP_LEAVES+' leaves, layer '+layer}>
       <div className="hx-heading">
@@ -55,7 +62,7 @@ export function BalancedXmss({layer,step,height,leaf,choose,jump,inspect,chains,
         </SubtreeFocus>
         <path className="hx-lens" d={`M${left(lo)} ${base+5} L34 ${lens} H${width-34} L${left(hi+1)} ${base+5}Z`}/>
         <path className="hx-lens-lines" d={`M${left(lo)} ${base+5} L34 ${lens} M${left(hi+1)} ${base+5} L${width-34} ${lens}`}/>
-        <path className="hx-lens-line" d={`M${first.x} ${base+5} L${34+(leaf-lo+.5)*(width-68)/group.length} ${lens}`}/>
+        <path className="hx-lens-line" d={`M${first.x} ${base+5} L${anchor} ${lens}`}/>
         {path.slice(1).map(({depth,height:h,index})=>{
           const d=edge(layout,depth,index)
           return <g key={h}>
@@ -97,7 +104,8 @@ export function BalancedXmss({layer,step,height,leaf,choose,jump,inspect,chains,
         })}
         <button disabled={hi===TOP_LEAVES-1} onClick={()=>move(leaf+group.length)} aria-label="Next leaves"><Icon name="right" size={16}/></button>
       </div>
-      <div className="hx-scope" aria-live="polite">
+      {isSample && <LayerChains anchor={anchor} width={width} chains={step.chains} open={chains}/>}
+      <div className="hx-scope" style={caption} aria-live="polite">
         {height>0?<span><b>Height {height}</b> · Node {selected.index} covers leaves {selected.start}–{selected.end}</span>:
           layer>0&&isSample?<button onClick={explainCount} aria-controls="calculation-panel">
             <span>{description}</span> <Icon name="plus" size={13}/>

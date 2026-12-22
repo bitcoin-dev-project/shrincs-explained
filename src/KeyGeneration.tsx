@@ -180,8 +180,8 @@ function BuildStep({ tree, slot, view, open }: {
 
 // The same diagram and node coordinates serve both directions. In the
 // build animation every key advances all 32 of its chains in parallel.
-export function KeyGeneration({ tree, slot, treeView, close, startAt }: {
-  startAt?: BuildStage
+export function KeyGeneration({ tree, slot, treeView, inspect, close, startAt }: {
+  startAt?: BuildStage, inspect: (slot:number) => void
   tree: FxTree, slot: number, treeView: (view: BuildView) => ReactNode, close: () => void
 }) {
   const plan = generationPlan(tree)
@@ -235,7 +235,11 @@ export function KeyGeneration({ tree, slot, treeView, close, startAt }: {
   }
   if (panel?.kind === 'chains') {
     const chains = <AllChains key={panel.index} chains={tree.proofs[panel.index].chains}
-      close={() => { resumeAt.current = panel.index; setPanel(null) }}
+      close={() => {
+        resumeAt.current = panel.index
+        inspect(panel.index)
+        setPanel(null)
+      }}
       pick={index => open({kind:'chains',index})}
       start={frame >= steps.leaf ? keyTimeline.end : frame === steps.tips ? keyTimeline.tips : Math.max(0,frame-1)} />
     return <section aria-label="Build a WOTS+C key">{chains}</section>

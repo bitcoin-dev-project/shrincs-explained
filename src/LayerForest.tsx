@@ -1,10 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useScene } from './DiagramPlayer.tsx'
+import { LayerChains } from './ChainPreview.tsx'
 import { Icon } from './Icons.tsx'
 import { DESCENDING, HEIGHTS, TOP, pathLayout, type HyperLayer, type HyperProof } from './hyperPath.ts'
 import { TOP_LEAVES, XMSS_HEIGHT } from './xmss.ts'
 import { numberLabel, layerSizes, treeCount } from './hyperStructure.ts'
 import { hex } from './wots.ts'
+import { FORS_LEAVES, type Forest } from './fors.ts'
 
 const short = (s:string) => s.slice(0,8)+'…'
 // The exponent counts transitions from the one top tree. Tree IDs stay decimal.
@@ -113,6 +115,26 @@ function Branch({t,step,active,done,top,relation}: {
     {(active || top) && <circle className="hp-halo" cx={t.x} cy={t.y} r={8.1}/>}
     <circle className="hp-root" cx={t.x} cy={t.y} r={5.2}/>
   </g>
+}
+
+// Same tree order and leaf coordinates as the full forest. Each small
+// triangle stands for one tree, with a single digest-selected leaf.
+function ForestPreview({forest}:{forest:Forest}) {
+  const width = forest.trees.length * 20
+  const key = {x:width/2, y:1}
+  return <svg aria-hidden="true" className="hp-fors-preview" viewBox={`0 0 ${width} 30`} width={width} height="30">
+    {forest.trees.map(({number,position}) => {
+      const x = number*20 + 10
+      const selected = x-8 + 16*(position+.5)/FORS_LEAVES
+      return <g key={number}>
+        <path d={wire({x,y:13},key)} stroke="var(--accent-stroke)"/>
+        <path d={`M${x-8} 27 l8 -14 8 14Z`} fill="var(--paper)" stroke="var(--node-stroke)"/>
+        <path d={`M${x} 13 L${selected} 27`} stroke="currentColor"/>
+        <circle cx={x} cy="13" r="1.8" fill="currentColor"/>
+        <rect x={selected-1.8} y="25.2" width="3.6" height="3.6" rx=".6" fill="currentColor"/>
+      </g>
+    })}
+  </svg>
 }
 
 type ForestProps = {
@@ -233,8 +255,10 @@ export function LayerForest({proof,expected,frame,isolated,jump,zoom,input,outpu
     </div>
     {expanded && <button className="hp-forest-bytes" onClick={bytes} aria-controls="calculation-panel"
       aria-label="Inspect 2,240 FORS signature bytes">2,240 B <Icon name="plus" size={13}/></button>}
-    <button className="hp-fors-toggle" aria-controls="hp-fors" aria-expanded={expanded} onClick={toggleForest}>
-      {expanded?'Hide FORS':'Show FORS'} <Icon name="down" size={14}/>
+    <button className="hp-fors-toggle" aria-controls="hp-fors" aria-expanded={expanded} onClick={toggleForest}
+      title={expanded ? undefined : 'Each square marks a leaf chosen by the digest. Hash the ten roots together to get the FORS public key.'}>
+      {!expanded && <ForestPreview forest={proof.forest}/>}
+      <span>{expanded ? 'Hide FORS' : `Show ${proof.forest.trees.length} FORS trees`} <Icon name="down" size={14}/></span>
     </button>
   </div>
 }
@@ -329,9 +353,10 @@ export function LayerProof({proof,layer,frame,jump,zoom,inspect,chains}: {
               {short(hex(step.path[p.height]))} <Icon name="plus" size={12}/>
             </span>}
         </button>)}
-      <button className="hp-endpoint" style={{left:clamp(first.x,86),bottom:2}} onClick={chains}>
-        Leaf {step.key} <code>{short(hex(step.path[0]))}</code><Icon name="inspect" size={14}/>
-      </button>
+      <span className="hp-endpoint" style={{left:clamp(first.x,74),bottom:2}}>
+        Leaf {step.key} <code>{short(hex(step.path[0]))}</code>
+      </span>
+      <LayerChains anchor={clamp(first.x,74)} width={width} chains={step.chains} open={chains}/>
     </div>
   </div>
 }

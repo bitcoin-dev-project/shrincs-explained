@@ -166,32 +166,30 @@
   }
 }
 
-/* The equation stays on the page. Values and source open independently. */
-.kf-readout { border-top:1px solid var(--line); padding-top:clamp(14px,2.45svh,25px); color:var(--body) }
-.kf-meaning { display:grid; gap:12px; scroll-margin-block:14px }
-.kf-meaning p { font-size:14px; letter-spacing:-.01em; line-height:1.5; text-wrap:pretty }
+/* Give the calculation first place, with its explanation directly underneath. */
+.kf-readout { border-top:1px solid var(--line); padding-top:calc(var(--formula-space) + 8px); color:var(--body) }
+.kf-meaning {
+  display:grid; gap:clamp(9px,1.6svh,16px); grid-template-columns:minmax(0,1fr);
+  text-align:center; scroll-margin-block:14px
+}
+.kf-meaning p,.kf-argument {
+  color:var(--muted); font-size:14px; letter-spacing:-.01em; line-height:1.5; text-wrap:balance
+}
 .kf-meaning strong { color:var(--ink); font-weight:585 }
-.kf-equation { display:flex; align-items:baseline; flex-wrap:wrap; font:15px/1.5 var(--mono); min-height:32px }
-.kf-equation b { color:var(--accent); font-weight:625 }
-.kf-equation span { white-space:pre }
+.kf-equation {
+  min-width:0; min-height:36px; color:var(--body); font:var(--formula-type);
+  text-wrap:balance; overflow-wrap:anywhere; word-spacing:.14em
+}
+.kf-equation b { color:var(--accent); font-size:1.1em; font-weight:620 }
+.kf-equation:not(.sn-equation) > span { display:inline-block; white-space:pre }
+.kf-equation button { vertical-align:baseline; word-spacing:normal }
 .kf-equation i { margin-inline:10px; color:var(--muted); font-size:15px; font-style:normal }
 .kf-equal { margin-inline:10px }
-.kf-equation button {
-  color:var(--ink); text-decoration:underline dotted var(--accent-border);
-  text-underline-offset:5px; min-height:30px; align-items:center; gap:4px
-}
-.kf-equation button:is(:hover,:focus-visible) { color:var(--accent); text-decoration-color:currentColor }
-.kf-equation .kf-node-link { font-weight:575 }
 .kf-equation button[aria-pressed] { margin-inline:-6px; padding-inline:6px; min-width:22px }
-.kf-equation button[aria-pressed=true] { color:var(--accent); background:var(--wash); text-decoration:underline; font-weight:600 }
-.kf-argument { scroll-margin-block:18px; flex:0 0 100%; margin-top:10px; font:13.5px/1.45 Inter,sans-serif; text-wrap:pretty }
+.kf-meaning:has(.kf-argument) > p { display:none }
+.kf-argument { scroll-margin-block:18px; margin-top:12px; font-family:Inter,sans-serif; word-spacing:normal }
 .kf-argument code { color:var(--accent); font-weight:560; margin-right:8px }
-.kf-more { display:flex; align-items:center; flex-wrap:wrap; gap:8px 21px; margin:10px 0 4px }
-.kf-more .lesson-link { margin-left:auto; font-size:13px; display:flex; align-items:center; gap:6px; min-height:32px }
-.kf-more .lesson-link span { font-size:17px }
-.kf-bytes-toggle { min-height:32px; color:var(--accent); font-size:13px; font-weight:530; gap:5px }
-.kf-bytes-toggle:hover,.kf-ident:hover,.kf-places button:hover { text-decoration:underline; text-underline-offset:4px }
-#kf-bytes { flex:1 0 100%; min-width:0; scroll-margin-block:16px }
+.kf-ident:hover,.kf-places button:hover { text-decoration:underline; text-underline-offset:4px }
 .kf-byte-view { font-size:13px }
 .kf-byte-view > div {
   border-top:1px solid var(--line); padding-block:6px; display:grid;
@@ -235,7 +233,7 @@
   .kf-field,.kf-field .bip-symbol { font-size:12.5px }
   .kf-options button { font-size:11.5px }
   .kf-ticks i { width:2.5px }
-  .kf-equation { font-size:14px }
+  .kf-equation { font-size:15px }
 }
 @media(max-width:870px) {
   .kp-lesson .kp-heading .bip-toggle { grid-row:1; grid-column:2 }
@@ -269,7 +267,6 @@
   .kf-tree-name > span { gap:4px }
   .kf-out > :last-child { font-size:12px }
   .kf-key .kf-field { gap:4px }
-  .kf-more { column-gap:16px }
   .kf-places { font-size:12px; gap:3px 6px }
   .kf-meaning { gap:8px }
   .kf-byte-view > div,.kf-byte-view > .kf-compare { grid-template-columns:1fr; gap:3px }
@@ -282,8 +279,7 @@
   .kf-out[data-plain=true] > :last-child { font-size:11px }
   .kf-out > :last-child { font-size:11.5px }
   .kf-seed .kf-field { font-size:11.5px }
-  .kf-more { column-gap:8px }
-  .kf-equation { font-size:13px }
+  .kf-equation { font-size:14px }
 }
 @container key-flow (max-width:322px) {
   .kf-tree-name b { font-size:12px }

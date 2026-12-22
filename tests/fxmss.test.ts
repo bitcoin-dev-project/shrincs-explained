@@ -21,7 +21,7 @@ test('both signature examples recover the corresponding root of the same key', a
   const [, stateless, stateful] = publicKeyFields(balanced)
   for (const path of ['stateful', 'stateless'] as const) {
     const sample = await traceExample(balanced, path)
-    assert.equal(sample.message, 'Meet at 5')
+    assert.equal(sample.message, 'Pay Bob 5 sats')
     assert.equal(sample.sig.length, path === 'stateful' ? 580 : 5777)
     assert.equal(sample.proof.kind, path)
     assert.equal(sample.proof.root, path === 'stateful' ? stateful.value : stateless.value)
@@ -146,7 +146,7 @@ test('one-bit changes to the message or last sibling fail at the expected check'
     assert.deepEqual(message.sig, original.sig)
     assert.notEqual(message.digest, original.digest)
     if (message.proof.kind === 'stateful') {
-      assert.equal(message.proof.sum, 274)
+      assert.equal(message.proof.sum, 253)
       assert.equal(message.proof.root, null)
     } else {
       assert.equal(message.proof.layers.length, 5)
@@ -406,11 +406,11 @@ test('all 16 paths rebuild their root with the correct addressed hash and siblin
 
 test('the counter experiment recomputes all positions without changing the supplied proof', async () => {
   const key = chains[5]
-  const valid = await chainPositions(key, 75)
+  const valid = await chainPositions(key, 172)
   assert.deepEqual(valid.positions, key.rows.map(row => row.start))
   assert.equal(valid.sum, 240)
-  assert.equal((await chainPositions(key, 74)).sum, 248)
-  assert.equal(key.counter, 75)
+  assert.equal((await chainPositions(key, 171)).sum, 235)
+  assert.equal(key.counter, 172)
   await assert.rejects(chainPositions(key, 65536), RangeError)
 })
 
@@ -473,7 +473,7 @@ test('playback visits real rounds only, then every parent before the comparison'
       assert.equal(calls, 240)
     }
   }
-  assert.equal(timeline(chains[2]).maxRounds, 14)
+  assert.equal(timeline(chains[1]).maxRounds, 14)
   assert.equal(timeline(chains[5]).end, timeline(chains[5]).leaf)
 })
 
@@ -608,12 +608,13 @@ test('the WOTS-TW grid matches the signed layer, every addressed hash and all 56
   const {proof} = await traceExample(balanced, 'stateless')
   assert.equal(proof.kind, 'stateless')
   const layer = proof.layers[4]
+  assert.equal(tw.leaf,107)
   assert.equal(tw.leaf,layer.key)
   assert.equal(tw.message,layer.signed)
-  assert.equal(tw.checksum,254)
-  assert.equal(tw.sum,226)
+  assert.equal(tw.checksum,211)
+  assert.equal(tw.sum,269)
   assert.deepEqual(tw.rows.map(row => row.start),layer.digits)
-  assert.equal(tw.rows.reduce((n,row) => n + row.values.length-1,0),270)
+  assert.equal(tw.rows.reduce((n,row) => n + row.values.length-1,0),240)
   const packet = signatureLayout(tw)
   assert.equal(packet.total,560)
   assert.deepEqual(packet.groups.map(g => g.bytes),[512,48])
@@ -633,7 +634,7 @@ test('the WOTS-TW grid matches the signed layer, every addressed hash and all 56
       const address = Buffer.alloc(22)
       address[0] = 4
       address[9] = p ? 0 : 5
-      address.writeUInt32BE(2,10)
+      address.writeUInt32BE(layer.key,10)
       address.writeUInt32BE(i,14)
       address.writeUInt32BE(Math.max(0,p-1),18)
       const bytes = Buffer.concat([Buffer.alloc(64),address,input])

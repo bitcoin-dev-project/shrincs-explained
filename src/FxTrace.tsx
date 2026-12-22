@@ -55,9 +55,11 @@ export function FxTrace({ proof, treeView, intro, expanded, expand, building, fo
   useEffect(() => {
     if (!focusToggle.current) return
     focusToggle.current = false
-    const button = graph.current?.querySelector<HTMLButtonElement>('.toggle-chains')
+    const button = graph.current?.querySelector<HTMLButtonElement>('.toggle-chains, .fx-chain-preview')
     button?.focus({preventScroll:true})
-    if (expanded) graph.current?.scrollIntoView({block:'nearest'})
+    // On a short screen keep the collapse control and the tree above the matrix in view.
+    const picture = graph.current?.querySelector('.proof-board')
+    if (expanded && picture) picture.scrollIntoView({block:picture.clientHeight > window.innerHeight ? 'start' : 'nearest'})
     else button?.scrollIntoView({block:'nearest'})
   }, [expanded, graph])
   function toggleChains() {
@@ -90,11 +92,9 @@ export function FxTrace({ proof, treeView, intro, expanded, expand, building, fo
   }, [frame, expanded, generating, playback.playing, building])
   // Keep the proof player mounted and paused while the construction replays.
   if (building) return intro(pause)
-  const toggle = <button className="toggle-chains" aria-expanded={expanded}
-    aria-label={(expanded ? 'Collapse' : 'Expand') + ' 32 WOTS+C chains for leaf ' + proof.slot}
-    onClick={toggleChains}>
-    <Icon name={expanded ? 'minus' : 'plus'} size={16} />
-    <span>{expanded ? 'Hide chains' : <>32 chains<span> · WOTS+C</span></>}</span>
+  const collapse = <button className="toggle-chains" aria-expanded="true" aria-controls="fx-chains"
+    aria-label={'Hide chains for leaf ' + proof.slot + ' (32 WOTS+C chains)'} onClick={toggleChains}>
+    <Icon name="minus" size={16} /> Hide chains
   </button>
   function restore(n: number) {
     generation.current++
@@ -162,18 +162,17 @@ export function FxTrace({ proof, treeView, intro, expanded, expand, building, fo
     <div ref={graph} className={'trace-graph ' + (expanded ? 'with-chains' : 'path-only')}>
       <div className={'trace-picture proof-board' + (advancing ? ' in-motion' : '')}
         style={{'--pace':1/speed} as CSSProperties}>
-        <ProofBoard generating={generating} siblings={!expanded} action={expanded && <>{toggle}{experiment}</>}
+        <ProofBoard generating={generating} siblings={!expanded} action={expanded && <>{collapse}{experiment}</>}
           status={expanded && level <= 0 ? keyStatus ?? <ProofEquation chains={chains} index={chain}
             pinned={pinned} steps={steps} frame={frame} pause={pause} siblings={siblings} />
             : <SignatureSize chains={chains} index={editedChain ?? chain} siblings={siblings}
               sibling={focusSibling} pause={pause} />}>
           {treeView({ level, hashRun, comparing, wrongAt, hashes, siblings, pause,
             visit:expanded ? undefined : i => jump(leaf+i), toggle:toggleChains })}
-          {expanded ? <div className="trace-matrix">
+          {expanded ? <div className="trace-matrix" id="fx-chains">
             <p id="chain-help" className="sr-only">Left and right move along a chain. Up and down change rows. Home selects the {generating ? 'PRF output' : 'signature'}. End goes to the tip. Press Enter to move to the equation.</p>
             <ChainMap {...map} embedded editedChain={editedChain} pathStep={level > 0 && pathStep} />
-          </div> : <div className="path-step">
-            {toggle}
+          </div> : <div className="path-step fx-path-summary">
             {pathStep}
             {(comparing || change) ? experiment : !guided &&
               <div className="trace-experiment">

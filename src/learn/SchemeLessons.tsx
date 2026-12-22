@@ -109,10 +109,10 @@ function overview(trace:Trace,verify:boolean,stage:number,exhausted=false):Subst
       {label:'Alice can still sign',body:(exhausted?'She has spent every leaf.':'She has lost her counter.')+' The stateless path works with the same secret key.'}
   }
   if(stage===1)return verify?
-    {label:'Bob repeats the message hash',body:'He uses the text he received and values from the signature and public key. A change to the time changes the digest.'}:
+    {label:'Bob repeats the message hash',body:'He uses the text he received and values from the signature and public key. A change to the amount changes the digest.'}:
     {label:'Alice makes a fingerprint',body:'She hashes the message with information from her key. The digest helps choose '+(sf?'which positions to reveal on the 32 chains.':'one leaf in each FORS tree.')}
   if(stage===2){
-    if(sf&&!proof.root)return {label:'The proof stops here',body:'The changed time gives positions that add up to '+proof.sum+'. WOTS+C requires 240, so Bob cannot continue.'}
+    if(sf&&!proof.root)return {label:'The proof stops here',body:'The changed amount gives positions that add up to '+proof.sum+'. WOTS+C requires 240, so Bob cannot continue.'}
     return sf?{label:'One leaf and its path',body:verify?
       'Bob checks that the 32 positions total 240, then finishes the chains to rebuild a leaf. Three siblings lead to the root.':
       'Alice finds a trial number that gives a sum of 240. She includes it with the 32 chain values and three sibling hashes.'}:
@@ -122,8 +122,8 @@ function overview(trace:Trace,verify:boolean,stage:number,exhausted=false):Subst
   }
   return verify?
     {label:valid?'The signature matches':'Bob rejects the signature',body:!proof.root?'The new positions fail the WOTS+C sum check. Bob stops before rebuilding a leaf.':
-      valid?'The root Bob rebuilt matches the '+proof.kind+' root in Alice’s public key. Try changing the time.':
-      'The proof for the changed message leads to a different root. Restore the time to see the two match.'}:
+      valid?'The root Bob rebuilt matches the '+proof.kind+' root in Alice’s public key. Try changing the amount.':
+      'The proof for the changed message leads to a different root. Restore the amount to see the two match.'}:
     {label:'Alice sends the message and signature',body:'The '+proof.kind+' signature takes '+bytes(sig.length)+'. Bob can now check it with Alice’s public key.'}
 }
 
@@ -201,7 +201,7 @@ export function Flow({data,verify,walk,update,where,set}:Inputs){
           onClick={()=>{update({...walk,path:p});go(stage,stage===1?detail:0)}}>{p==='stateful'?'Stateful':'Stateless'}</button>)}
       </div>
       {verify&&<button className="lr-text" onClick={()=>{update({...walk,changed:!changed});go(3)}}>
-        {changed?'Restore the time':'Change the time'}
+        {changed?'Restore the amount':'Change the amount'}
       </button>}
     </div>
     <p className="lr-scenario" role="status">{path==='stateful'?'Stateful example · First signature on a fresh tree':

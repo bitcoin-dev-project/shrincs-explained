@@ -1,3 +1,4 @@
+import { sampleMessage } from './demoSignatures.ts'
 import { siblingCount } from './fxmss.ts'
 import { calculation, type Part, type FlowFormula, type FlowTerm } from './signingTerms.ts'
 import { chainSteps, choiceSteps, counterSteps, keySteps, processSteps, signatureSteps, step } from './bipSteps.ts'
@@ -58,7 +59,7 @@ export function signFormula({sample,secret,counter,focus,first,second,probe}:Sta
   const sign=[step('signKeys','Secret key'),step('slSelect','Select path',undefined,1850)]
   const fieldTerm=(f:SignatureField)=>term(f.variable,f.label,f.value,fieldInfo(f),`send-${f.id}`)
   if(focus==='inputs')return {
-    note:sf?'Sign “Meet at 5” with the teaching key. A fresh leaf lets the signer use the shorter stateful path.':
+    note:sf?'Sign “'+sampleMessage+'” with the teaching key. A fresh leaf lets the signer use the shorter stateful path.':
       'The message and key stay the same. '+(counter===null?'The counter is missing':'Every leaf is spent')+', so the signer uses the stateless path.',
     lhs:'signature',equation:['shrincs_sign(',...join([convert(c.msg),convert(c.ctx),key,state,
       term('opt_rand','Optional randomness','',sf?'Only the stateless path uses this argument.':'With no extra randomness, this example uses pk_seed.')],', '),')'],
@@ -66,7 +67,7 @@ export function signFormula({sample,secret,counter,focus,first,second,probe}:Sta
   }
   if(focus==='message'||focus==='ctx'){
     const part=focus==='message'?c.msg:c.ctx
-    return {note:part.why,lhs:part.name,equation:[focus==='message'?'UTF-8(“Meet at 5”)  →  9 bytes':'empty  →  len(ctx) = 0'],
+    return {note:part.why,lhs:part.name,equation:[focus==='message'?'UTF-8(“'+sampleMessage+'”)  →  '+v.message.length/2+' bytes':'empty  →  len(ctx) = 0'],
       steps:processSteps(sf,false,'bound'),values:[part]}
   }
   if(focus==='secret')return {
@@ -139,7 +140,7 @@ export function signFormula({sample,secret,counter,focus,first,second,probe}:Sta
     const pos=term('indexes['+i+']','Chain position '+start,num(start),
       'The '+(i%2?'low':'high')+' four bits of byte '+(i>>1)+' (0x'+digitByte+') give position '+start+'.','positions')
     if(focus==='positions')return {
-      note:attempt.accepted?'Start at zero. Counter '+chains.counter+' is the first to produce a hash whose 32 digits add up to 240. Each digit sets one chain’s stopping point.':
+      note:attempt.accepted?'Counter '+chains.counter+' is the first to give 32 digits that add up to 240. Each digit tells one chain where to stop.':
         'Counter '+attempt.counter+' gives a sum of '+attempt.sum+'. Reject it and try '+(attempt.counter+1)+'. Only the first match at '+chains.counter+' enters the signature.',
       lhs:'indexes',equation:['base_2b(H_grind(',pk,', ',term('ADRS','Grinding address',v.address+'16','Height and index, followed by address type 22. Only these first ten bytes enter H_grind.','counter'),
         ', ',{...c.digest,node:'digest'},', ',grind,'), 4, 32)'],

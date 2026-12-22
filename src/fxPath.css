@@ -2,6 +2,10 @@
 .path-only .trace-tree .fx-plot.tall-tree { height:clamp(354px,calc(100svh - 378px),512px) }
 .path-only .trace-tree .fx-root .fx-root-hash { font:12px var(--mono); letter-spacing:0 }
 .path-only .proof-only.unbalanced { top:38px; left:4px }
+@media(min-width:957px) {
+  /* The root moves toward the center when the proof is shortened. */
+  .path-only .fx-tools:has(.proof-only.unbalanced) .fx-manage { position:absolute; top:38px; left:134px }
+}
 .path-only .trace-tree .fx-key[aria-pressed=true] .fx-disc { box-shadow:0 0 0 2px var(--paper), 0 0 0 3.5px var(--accent) }
 .path-only .trace-tree .fx-key.damaged[aria-pressed=true] .fx-disc { box-shadow:0 0 0 2px var(--paper), 0 0 0 3.5px var(--fail) }
 .path-only .key-hashed { color:var(--accent); background:var(--computed) }
@@ -40,13 +44,17 @@
   position:relative; min-height:66px; border-top:1px solid var(--line); padding:8px 0 1px;
   font-size:14px; color:var(--body);
 }
-.path-step .toggle-chains { position:absolute; left:0; top:calc(50% + 3px); transform:translateY(-50%) }
 .toggle-chains {
   display:inline-flex; gap:5px; color:var(--accent); font:555 13px/1.25 Inter,sans-serif;
   border-radius:7px; border:1px solid var(--accent-border); padding:8px 12px; min-height:35px;
   transition:background .18s;
 }
 .toggle-chains:hover { background:var(--wash) }
+.fx-edges .fx-chain-stem { stroke:var(--accent-stroke); stroke-width:1.4 }
+.fx-plot:has(.fx-chain-preview) .fx-key[aria-pressed=true] .key-caption { background:var(--paper) }
+.fx-chain-preview { position:absolute }
+.path-step.fx-path-summary { min-height:48px; padding:6px 0; justify-content:space-between }
+.fx-path-summary .path-working:only-child { margin-inline:auto }
 .with-chains .toggle-chains { margin-left:auto; font-size:12px; margin-block:-5px; min-height:28px; padding:2px 9px }
 .path-working { font-variant-numeric:tabular-nums; min-width:0 }
 .path-working.chain-insight { display:flex; color:var(--body); justify-content:center }
@@ -73,22 +81,17 @@
   .tracing.fxmss:has(.path-only) .intro { margin-block:clamp(14px,2.3svh,26px) clamp(12px,2svh,20px) }
   .tracing .path-only .fx-plot.tall-tree { height:clamp(336px,calc(100svh - 385px),500px) }
 }
-@media(max-width:1040px) {
-  .path-step .toggle-chains > span > span { display:none }
-}
 @media(min-width:761px) and (max-width:960px) {
   .tracing.fxmss .intro { grid-template-columns:1fr auto; row-gap:4px }
   .tracing.fxmss .intro p { grid-column:1 / -1; grid-row:2; max-width:none }
 }
 @media(max-width:960px) {
   .path-step { justify-content:space-evenly; gap:12px }
-  .path-step .toggle-chains { position:static; transform:none }
 }
 @media(max-width:760px) {
   .path-only .trace-tree .fx-plot { height:clamp(272px,calc(100svh - 451px),360px) }
   .path-only .trace-tree .fx-plot.tall-tree { height:clamp(347px,calc(100svh - 442px),410px) }
   .path-step { justify-content:space-between; gap:8px }
-  .path-step .toggle-chains { padding-inline:9px; font-size:12px }
   .path-comparison { gap:10px }
   .path-working .path-equation { gap:9px }
   .path-value { font-size:13px; min-width:65px }
@@ -100,8 +103,6 @@
   .path-only .trace-tree .fx-root .fx-root-hash { font-size:11.5px }
   .path-only .trace-tree .fx-edges .fx-route { stroke-width:1.5 }
   .path-step { flex-direction:column-reverse; gap:4px; padding:6px 0; min-height:100px }
-  .path-step .toggle-chains { min-height:30px; padding-block:4px }
-  .path-step .toggle-chains > span > span { display:inline }
   .path-working .calculation-trigger { padding:3px; gap:1px }
   .path-working .calculation-trigger > svg { margin-left:2px }
   .path-working .path-equation { gap:clamp(5px,1.6vw,9px) }
@@ -125,12 +126,14 @@
   .path-value code { font-size:9px }
   .path-comparison .calculation-trigger { font-size:11px }
   .path-step .path-equation { gap:4px }
+  .fx-path-summary :is(.path-cue,.lesson-link) { font-size:12px }
   .with-chains .toggle-chains { font-size:10px; padding:2px 4px }
   .with-chains .toggle-chains svg { width:13px }
   .with-chains .proof-size-label { display:none }
 }
 
 .path-step .trace-experiment { position:absolute; right:0; gap:6px; padding:0; border:none; justify-content:flex-end }
+.fx-path-summary .trace-experiment { position:static }
 .path-step .trace-experiment:has(.byte-diff) { flex-direction:column; align-items:flex-end; gap:3px }
 .trace-experiment .byte-diff { display:flex; align-items:center; gap:4px; font-size:12px; flex-basis:auto }
 .trace-experiment .byte-diff > span { font:510 12px Inter,sans-serif }
@@ -159,7 +162,8 @@
 @media(max-width:760px) {
   .path-step { flex-direction:row; justify-content:space-between; gap:5px 8px; padding:6px 0 }
   .path-step .path-working { order:-1; width:100% }
-  .path-step .toggle-chains > span > span { display:none }
+  .fx-path-summary .path-working { width:auto }
+  .fx-path-summary:has(.bit-toggle) { justify-content:center }
   .proof-workspace .trace-experiment select { font-size:12px; max-width:109px }
   .proof-workspace .trace-experiment .bit-toggle { font-size:12px; padding:4px 8px }
   .path-step .trace-experiment { gap:3px }

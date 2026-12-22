@@ -156,7 +156,7 @@ export function Checksum({data}:ExampleProps){
       </div>
       <div className="lr-step-bar" aria-hidden="true"><i style={{width:sum*100/(sum+checksum)+'%'}}/></div>
       <div className="lr-count-labels">
-        <span>{carry?'Edited example':adjusted?(step>0?'+1 step':'−1 step'):'32 chains × 15 steps'}</span>
+        <span>{carry?'32 chains × 7 steps':adjusted?(step>0?'+1 step':'−1 step'):'32 chains × 15 steps'}</span>
         <span>{move==='step'?(step>0?'−1 step':'+1 step'):'Checksum'}</span>
       </div>
     </div>
@@ -179,7 +179,7 @@ export function Checksum({data}:ExampleProps){
     </div>
     <div className="lr-response" role="status" aria-atomic="true">
       <strong>{carry?'Why the third digit matters':adjusted?'The checksum moves the other way':'Three digits, one checksum'}</strong>
-      <p>{carry?'Two digits from 0 to 15 can count up to 255. At 256 the leftmost digit becomes 1. Three digits cover all 480 possible steps.':
+      <p>{carry?'Stopping at 7 leaves 8 steps on each chain. That’s 32 × 8 = 256. Two base-16 digits can only reach 255, so a third digit turns on.':
         adjusted?'On chain '+picked+', the position moved from '+start.positions[picked]+' to '+positions[picked]+'. The checksum went from '+start.checksum+' to '+checksum+'.':
         'Alice sends 35 chain values. Bob counts the steps left and uses the three base‑16 digits of that total to finish the last three chains.'}</p>
     </div>

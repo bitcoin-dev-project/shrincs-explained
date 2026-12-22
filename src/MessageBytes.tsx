@@ -5,6 +5,7 @@ import { SignatureR } from './MessageGraph.tsx'
 import { Icon } from './Icons.tsx'
 import { DigestSplit } from './FormulaLink.tsx'
 import { difference } from './messageTrace.ts'
+import { decodeHex } from './merkle.ts'
 import type { MessageExperiment } from './useMessageExperiment.ts'
 import './messageBytes.css'
 
@@ -46,16 +47,19 @@ export function MessageOutput({lab,at,next,split}:OutputProps){
   </div>
 }
 
-// The reversible text edit changes one bit in the last UTF-8 byte.
+// The amount is in the middle of the example. Locate the actual edited
+// byte so the same view also works for custom text.
 function TextBit({before,message}:{before:string,message:string}){
-  const previous=new TextEncoder().encode(before).at(-1)!
-  const current=parseInt(message.slice(-2),16)
+  const from=new TextEncoder().encode(before),to=decodeHex(message)
+  const index=from.findIndex((byte,i)=>byte!==to[i])
+  if(index<0||from.length!==to.length)return null
+  const previous=from[index],current=to[index]
   function byte(n:number){
     return <code>0x{n.toString(16).padStart(2,'0')} <span>{Array.from(n.toString(2).padStart(8,'0'),(bit,i)=>
       <span key={i} data-changed={!!((previous^current)&(128>>i))}>{bit}</span>)}</span></code>
   }
   return <div className="mb-text-bit">
-    <span>Text byte {message.length/2-1}</span>
+    <span>Text byte {index}</span>
     <div>{byte(previous)}<span>→</span>{byte(current)}</div>
   </div>
 }

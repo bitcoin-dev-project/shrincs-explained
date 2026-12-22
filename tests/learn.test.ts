@@ -8,7 +8,7 @@ import { decodeHex } from '../src/merkle.ts'
 import { twPositions } from '../src/wotsTw.ts'
 import { assignment, practiceHref, signingField } from '../src/learn/practice.ts'
 import { questions } from '../src/learn/questions.ts'
-import { bits, challenge, chapters, checksumView, difference, firstCell, firstReview, lessonExamples,
+import { bits, challenge, chapters, checksumView, difference, firstCell, openingChain, firstReview, lessonExamples,
   learnLocation, operationAt, lessonHref, lessons } from '../src/learn/course.ts'
 
 const {example,chains}=await createStatefulExample()
@@ -100,12 +100,16 @@ test('counter practice reserves the next key and falls back if the count is lost
   }
 })
 
-test('the opening change flips a single bit of the last character and keeps the signature',()=>{
+test('the opening change flips a single bit of the amount digit and keeps the signature',()=>{
   const [a,b]=data.inputs
-  assert.equal(a.message,'Meet at 5')
-  assert.equal(b.message,'Meet at 4')
-  assert.equal(difference(a.last,b.last),1)
-  assert.equal(difference(a.digest,b.digest),133)
+  assert.equal(a.message,'Pay Bob 5 sats')
+  assert.equal(b.message,'Pay Bob 4 sats')
+  assert.equal(Buffer.byteLength(a.message),14)
+  assert.equal(a.amountBits,'00110101')
+  assert.equal(b.amountBits,'00110100')
+  assert.equal(difference(a.amountBits,b.amountBits),1)
+  assert.equal(difference(bits(Buffer.from(a.message)),bits(Buffer.from(b.message))),1)
+  assert.equal(difference(a.digest,b.digest),128)
   for(const {digest,message} of data.inputs){
     assert.equal(digest,bits(createHash('sha256').update(message).digest()))
   }
@@ -133,10 +137,12 @@ test('one-time signing distinguishes the calculated positions from the values Al
   assert.equal(original.counter,edited.counter)
   assert.deepEqual(original.values,edited.values)
   assert.equal(original.sum,240)
-  assert.equal(edited.sum,274)
+  assert.equal(edited.sum,253)
   const {rows}=data.tree.proofs[0].chains
-  assert.equal(original.positions[0],4)
-  assert.equal(original.positions[27],0)
+  assert.equal(original.positions[openingChain],6)
+  assert.equal(rows[openingChain].start,6)
+  assert.equal(original.positions[0],0)
+  assert.equal(original.positions[27],15)
   for(const [i,row] of rows.entries()){
     assert.equal(parseInt(original.mapped[i],16),row.start)
     assert.equal(original.values[i],row.hashes[row.start].slice(0,32))
@@ -199,7 +205,7 @@ test('both checksum examples use the input signed in that layer and three base-1
     assert.equal(sum+checksum,480)
     assert.equal(checks[0]*256+checks[1]*16+checks[2],checksum)
   }
-  assert.deepEqual(top.digits.slice(32),[0,15,14])
+  assert.deepEqual(top.digits.slice(32),[0,13,3])
 })
 
 test('the 256-step illustration carries into the high digit and restores the original input',()=>{
@@ -210,8 +216,11 @@ test('the 256-step illustration carries into the high digit and restores the ori
       const carry=checksumView(layer.signed,i,'carry')
       assert.deepEqual(carry.checks,[1,0,0])
       assert.equal(carry.sum,224)
-      const edited=carry.positions.slice(0,32).filter((pos,j)=>pos!==layer.digits[j])
-      assert.deepEqual(edited,[carry.positions[carry.picked]])
+      assert.deepEqual(carry.positions.slice(0,32),Array(32).fill(7))
+      assert.equal(carry.checksum,256)
+      assert.equal(carry.picked,i)
+      const edited=step.positions.slice(0,32).filter((pos,j)=>pos!==layer.digits[j])
+      assert.deepEqual(edited,[layer.digits[i]+step.step])
       assert.deepEqual(checksumView(layer.signed,i,'original').positions,layer.digits)
     }
   }
@@ -227,7 +236,7 @@ test('the edited message keeps R and reaches a different stopping point on each 
   }
   const sf=data.edited.stateful.proof
   assert.ok(sf.kind==='stateful')
-  assert.equal(sf.sum,274)
+  assert.equal(sf.sum,253)
   assert.equal(sf.root,null)
   const sl=data.edited.stateless
   assert.ok(sl.proof.root)
@@ -263,7 +272,7 @@ test('a stopped verification practice can only lead to the sum or the verdict',(
   for(const detail of [0,1,2]){
     const task=assignment({...visit,where:{stage:2,detail}})
     assert.equal(task.action,'Check sum')
-    assert.match(task.observation,/274/)
+    assert.match(task.observation,/253/)
   }
   assert.equal(assignment({...visit,where:{stage:3,detail:0}}).action,'Invalid signature')
 })

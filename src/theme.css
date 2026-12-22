@@ -60,10 +60,12 @@
   color: var(--ink);
 }
 
-/* Paint the correct background while the app starts. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { color-scheme: dark; --paper: var(--dark-paper) }
-}
+/* The static introduction is replaced when the interactive lesson loads. */
+.site-intro { max-width:680px; margin:12vh auto; padding:0 26px; font:17px/1.65 system-ui,sans-serif }
+.site-intro h1 { font:normal 44px/1.1 Georgia,serif; letter-spacing:-.035em }
+.site-intro p { margin:16px 0 }
+.site-intro nav { display:flex; flex-wrap:wrap; gap:8px 20px; border-top:1px solid var(--line); padding-top:20px; margin-top:26px }
+.site-intro a { color:var(--accent); font-size:15px }
 
 .switching-theme *, .switching-theme *::before, .switching-theme *::after {
   transition: none !important;

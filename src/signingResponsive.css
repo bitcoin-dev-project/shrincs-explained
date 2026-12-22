@@ -1,9 +1,9 @@
 .sn-hash { justify-content:stretch; grid-template-columns:minmax(0,1fr) }
-.sn-lesson .sn-equation button[aria-pressed] { padding-inline:3px; margin-inline:-3px; min-width:0 }
-.sn-lesson .sn-equation .kf-equal { margin-inline:10px }
 .sn-flow .phase-track button b { font-weight:inherit }
 .sn-flow .phase-track button em { display:none; font-style:normal }
 .sn-fig.sn-fx { aspect-ratio:240/104; height:100%; max-width:100%; justify-self:center }
+/* Keep the tree and its hit targets proportional in a narrow column. */
+.sn-plot .sn-fx { max-height:calc(100cqw * 104 / 240); align-self:center }
 @container sign-flow (max-width:920px) {
   .sn-flow #walkthrough-controls { flex-wrap:wrap; gap:5px 10px }
   .sn-flow .phase-player .phase-track { order:-1; flex:1 0 100% }
@@ -15,18 +15,21 @@
   .sn-fields .bip-symbol,.sn-packet .bip-symbol,.sn-inputs > .sn-stack button > span:last-child { font-size:12px }
   .sn-bound i { font-size:10px }
   .sn-map { gap:3px }
-  .sn-tools { gap:5px 12px }
   .sn-digits button { font-size:12px }
+  .sn-strip:has(.sn-digits) { justify-content:space-between }
+  .sn-digits { order:2; flex-basis:100% }
+  .sn-readout .sn-equation { font-size:15px }
   .sn-strip { gap:5px 8px }
 }
 @container sign-flow (width < 755px) {
   .sn-diagram .sn-fig:has(text) { width:min(100%,270px); justify-self:center }
   .sn-diagram { grid-template-columns:repeat(4,minmax(0,1fr)); padding-block:13px 19px; font-size:14px }
+  .sn-diagram .sn-stage-title { margin:0; min-width:0 }
   .sn-diagram .kf-heading {
     height:auto; width:100%; flex-direction:column; align-items:center;
     gap:5px; margin-bottom:16px; position:relative; letter-spacing:-.015em
   }
-  .sn-diagram .kf-heading:not(:first-of-type)::before {
+  .sn-stage-title + .sn-stage-title .kf-heading::before {
     content:""; position:absolute; height:1px; width:calc(100% - 40px); background:var(--line);
     top:12px; right:calc(50% + 20px);
   }
@@ -47,17 +50,14 @@
     border:solid var(--node-stroke); border-width:0 1px 1px 0
   }
   .sn-hash:not(:last-child)::after { bottom:-14px }
-  .sn-equation { font-size:14px }
-  .sn-readout .kf-meaning { grid-template-columns:minmax(0,1fr); gap:7px }
-  .sn-readout .sn-nav { grid-row:1; width:100%; justify-content:space-between; margin-block:-8px 0 }
-  .sn-nav button:first-child { width:auto; padding-right:5px }
-  .sn-nav button:first-child span { display:inline }
-  .sn-nav button:first-child:disabled { visibility:hidden }
+  .sn-readout .kf-meaning { gap:9px }
+  .sn-readout .kf-meaning p { font-size:13.5px }
   .sn-nav button,.sn-nav a { min-height:36px }
   .sn-strip { justify-content:space-between }
   .sn-digits,.sn-indices { display:grid; grid-template-columns:repeat(16,minmax(0,1fr)); order:2; flex-basis:100%; gap:2px }
   .sn-indices { grid-template-columns:repeat(5,minmax(0,1fr)) }
-  .sn-strip :is(.sn-digits,.sn-indices) button { border:1px solid var(--line); border-radius:3px; min-height:30px }
+  .sn-strip :is(.sn-digits,.sn-indices) button { font-size:13px; min-height:34px }
+  .sn-digits button:nth-child(16n+1)::before,.sn-indices button:nth-child(6)::before { display:none }
   .sn-siblings { gap:5px 7px }
   .sn-siblings button { padding-inline:6px }
   .sn-packet-control .sn-link-btn { margin-left:0 }
@@ -76,9 +76,9 @@
   .sn-digits { grid-template-columns:repeat(8,minmax(0,1fr)) }
   .sn-chain { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:3px }
   .sn-readout .sn-chain button { font-size:12px; border-radius:3px; min-height:31px; border:1px solid var(--line) }
-  .sn-tools { gap:5px 14px }
   .sn-lesson .sn-equation .kf-equal { margin-inline:6px }
-  .sn-equation { font-size:13px }
+  .sn-readout .sn-equation { font-size:14px }
+  .sn-strip .sn-digits button::before { display:none }
   .sn-siblings span { width:100% }
 }
 @media (max-width:1020px) {

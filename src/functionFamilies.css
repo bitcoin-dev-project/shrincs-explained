@@ -1,13 +1,4 @@
 .calc-toolbar:not(:empty) { display:flex; align-items:center; gap:clamp(10px,1.75vw,22px) }
-button.fn-trigger {
-  display:inline-flex; align-items:center; gap:5px;
-  color:var(--body); font:500 13px/1.25 Inter,sans-serif; white-space:nowrap;
-  border-radius:4px; min-height:32px; padding:0 2px;
-}
-.fn-trigger svg { color:var(--accent) }
-.fn-trigger[aria-expanded=true] svg { transform:rotate(180deg) }
-button.fn-trigger[aria-expanded=true], button.fn-trigger:hover { color:var(--accent) }
-button.fn-trigger:hover { text-decoration:underline; text-underline-offset:4px }
 .formula-expression .fn-symbol {
   color:var(--accent); font-weight:620; font-size:1.1em; min-width:1em;
   text-underline-offset:4px
@@ -93,7 +84,6 @@ button.fn-trigger:hover { text-decoration:underline; text-underline-offset:4px }
   .fn-map .fn-foot { font-size:12px }
 }
 @media(max-width:680px) {
-  button.fn-trigger { font-size:12px; gap:3px }
   .calc-toolbar:not(:empty) { gap:8px }
 }
 @media(forced-colors:active) {

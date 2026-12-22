@@ -1,4 +1,5 @@
 import { FlowReadout, Hex, withinStrip } from './FlowParts.tsx'
+import { messageStep, type Binding } from './flowDetail.ts'
 import { Icon } from './Icons.tsx'
 import { comparison } from './verification.ts'
 import { verifyFormula } from './verificationEquations.ts'
@@ -12,6 +13,7 @@ import type { ChainSet } from './wotsTw.ts'
 import type { SigningView } from './signing.ts'
 
 type Props=VerifyState & {
+  detailed:boolean, binding?:Binding, expand:()=>void,
   step:number,labels:string[],jump:(step:number)=>void,playing:boolean,pause:()=>void,
   visit:(view:SigningView,word?:number)=>void,select:(slot:number)=>void,restore:()=>void
 }
@@ -41,11 +43,11 @@ function Received({data,focus,first,second,pick}:VerifyState){
   </div>
 }
 
-function Positions({data,pick,first}:VerifyState){
+function Positions({data,pick,first,detailed}:Props){
   const {proof}=data.trace
   if(proof.kind==='stateful'&&data.stopped)return null
   if(proof.kind==='stateful')return <div className="sn-strip">
-    <button className="sn-link-btn" onClick={()=>pick('read-wots',0)}>Counter {proof.counter}</button>
+    {!detailed&&<button className="sn-link-btn" onClick={()=>pick('read-wots',0)}>Counter {proof.counter}</button>}
     <div className="sn-digits" onKeyDown={withinStrip} role="group" aria-label="32 positions in chain order">
       {proof.positions.map((pos,i)=><button key={i} tabIndex={i===first-1?0:-1}
         title={'Chain '+i+' · position '+pos} aria-label={'Chain '+i+', position '+pos} onClick={()=>pick('first',i+1)}>{pos}</button>)}
@@ -183,7 +185,7 @@ export function VerificationReadout(props:Props){
   const isProof=!stopped&&['first','combine','second'].includes(focus)
   const edited=trace.edit!=='none'
   const last=trace.proof.kind==='stateful'?trace.proof.siblings.length-1:5*xmssWords-1
-  return <FlowReadout title="Verification" {...{formula,preview,playing,pause}}
+  return <FlowReadout title="Verification" binding={props.binding} {...{formula,preview,playing,pause}}
     selection={[trace.path,trace.digest,trace.address,trace.edit,focus,first,second,probe,props.byte].join('/')}
     bytes={field?false:compare&&!stopped?<RootTable {...props}/>:undefined}
     navigation={<>
@@ -205,14 +207,16 @@ export function VerificationReadout(props:Props){
       </button>
     }}
     tools={<>
-      {isProof&&<button className="sn-link-btn" onClick={()=>visit(signBlock(sf,focus==='second'),
+      {!props.detailed&&isProof&&<button className="sn-link-btn" onClick={()=>visit(signBlock(sf,focus==='second'),
         focus==='second'?(sf||probe!==undefined&&probe!=='tips'?second:undefined):focus==='first'?first:undefined)}>
         {focus==='second'?sf?'Full FXMSS tree':'Full hypertree':sf?'All 32 chains':focus==='first'?'Open this tree':'All ten trees'}
         <Icon name="inspect" size={14}/>
       </button>}
       {compare&&!stopped&&<button className="sn-link-btn" onClick={()=>visit(signBlock(sf,true),last)}>Full path <Icon name="inspect" size={14}/></button>}
       {stopped&&focus==='positions'&&<button className="sn-link-btn" onClick={restore}>Restore message <Icon name="replay" size={14}/></button>}
-      {focus==='R'&&<button className="sn-link-btn" onClick={()=>pick('read-R')}>Locate R <Icon name="right" size={14}/></button>}
+      {!props.detailed&&(messageStep(focus)||focus==='positions')&&<button className="sn-link-btn sn-diagram-link" onClick={()=>props.expand()}>
+        {focus==='positions'?'Root reconstruction':'Message diagram'} <Icon name="expand" size={15}/>
+      </button>}
     </>}>
     {field&&<Received {...props}/>}
     {sf&&['signature','read-height','read-index'].includes(focus)&&<div className="vr-samples">

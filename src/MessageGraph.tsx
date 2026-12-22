@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import type { Binding, MessageStep } from './flowDetail.ts'
 import { useBlockTracing } from './BlockFocus.tsx'
 import { useScene } from './DiagramPlayer.tsx'
 import { Icon } from './Icons.tsx'
@@ -98,20 +99,24 @@ export function BytePattern({value,bit,focus,against}:{value:string,bit?:number,
   </svg>
 }
 
-function Positions({mapping,inspect,active,pair}:{
-  mapping:Mapping,inspect:()=>void,active:boolean,pair?:number
+export function PositionBars({positions,pair,chain}:{positions:number[],pair?:number,chain?:number}){
+  return <svg className="mf-bars" data-pair={pair!==undefined||chain!==undefined} aria-hidden="true" viewBox="0 0 128 36" preserveAspectRatio="none">
+    {positions.map((p,i)=><g key={i} data-match={chain===undefined?Math.floor(i/2)===pair:i===chain}>
+      <title>Chain {i} · position {p}</title>
+      <rect x={i*4} y="1" width="3" height="34" rx=".9"/>
+      <rect x={i*4} y={33-2.1*p} width="3" height={2+2.1*p} rx=".9"/>
+    </g>)}
+  </svg>
+}
+
+function Positions({mapping,inspect,active,pair,verify=false}:{
+  mapping:Counters,inspect:()=>void,active:boolean,pair?:number,verify?:boolean
 }){
   const {positions,sum}=mapping
-  return <button className="mf-stage" aria-pressed={active} title="Explore WOTS+C grinding" aria-label={'H_grind · 32 WOTS+C positions · sum '+sum+(sum===240?'':' · target 240')} onClick={inspect}>
+  return <button className="mf-stage" aria-pressed={active} title={verify?'Check the received counter':'Explore WOTS+C grinding'} aria-label={'H_grind · 32 WOTS+C positions · sum '+sum+(sum===240?'':' · target 240')} onClick={inspect}>
       <span className="mf-picture">
         <b>WOTS+C <Icon name="inspect" size={12}/></b>
-        <svg className="mf-bars" data-pair={pair!==undefined} aria-hidden="true" viewBox="0 0 128 36" preserveAspectRatio="none">
-          {positions.map((p,i)=><g key={i} data-match={Math.floor(i/2)===pair}>
-            <title>Chain {i} · position {p}</title>
-            <rect x={i*4} y="1" width="3" height="34" rx=".9"/>
-            <rect x={i*4} y={33-2.1*p} width="3" height={2+2.1*p} rx=".9"/>
-          </g>)}
-        </svg>
+        <PositionBars positions={positions} pair={pair}/>
       </span>
       <span>{sum===240?<>32 positions <i>·</i> Σ 240</>:<span data-wrong="true">Σ {sum} ≠ 240</span>}</span>
     </button>
@@ -226,11 +231,38 @@ function layout(w:number,h:number){
   return {vertical,chart,box,height,gap,above,input,counter,raw,prf,inner,digest,last,xm,xr,mTag,rTag,fork,header,area}
 }
 
-export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,context}:DiagramProps){
+// The message lab can change inputs. The two walkthroughs follow a fixed
+// example, including the verifier's received bytes and any one-bit edit.
+type MessageValues=Record<'bound'|'R'|'inner'|'digest',string>
+type Counters=Pick<Mapping,'positions'|'sum'|'counter'>
+type SharedProps={
+  inputs:MessageValues, mapping?:Counters, context:boolean, node:Location['node'],
+  grind:()=>void, split:(to:Destination)=>void
+}
+type Source={lab:MessageExperiment,editor:DiagramProps,walk?:never}|
+  {walk:{verify:boolean,text:string,binding:Binding,select:(step:MessageStep)=>void,locateR:()=>void},lab?:never,editor?:never}
+
+export function MessageGraph(props:DiagramProps){
+  const {lab,at,context,grind,split}=props
+  return <MessageCanvas {...{lab,editor:props,node:at.node,context,grind,split}}
+    inputs={lab.trace.inputs} mapping={lab.trace.mapping}/>
+}
+
+export function MessageWalk({step,inputs,mapping,proceed,...walk}:{
+  step:MessageStep,inputs:MessageValues,mapping?:Counters,proceed:(to?:Destination)=>void
+} & NonNullable<Source['walk']>){
+  const node=step==='bound'||step==='R'?'randomizer':step
+  return <MessageCanvas {...{walk,inputs,mapping,node}} context={step==='bound'}
+    grind={()=>proceed()} split={proceed}/>
+}
+
+function MessageCanvas({inputs,mapping,context,node,grind,split,editor,lab,walk}:SharedProps&Source){
   const {ref,width:w,height:h}=useScene()
-  const {sf,trace}=lab
-  const {inputs,values,reference,mapping,edit}=trace
-  const {node}=at
+  const {selectedTerm,cue,comparing}=editor??{}
+  const {values=inputs,reference=inputs,edit}=lab?.trace??{}
+  const sf=lab?.sf??!!mapping
+  const verify=walk?.verify
+  const calculation=walk?'sn-calculation':'ah-ingredient'
   const [over,point]=useState<Port|number>()
   const tracing=useBlockTracing()
   const hover=tracing?undefined:over
@@ -239,24 +271,28 @@ export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,c
   useEffect(()=>{if(!different)setIsolate(false)},[different])
   const compare=isolate&&different?reference:undefined
   const {vertical,chart,box,height,gap,above,input,counter,raw,prf,inner,digest,last,xm,xr,mTag,rTag,fork,header,area}=layout(w,h)
-  const edited=edit.bit!==undefined
+  const edited=edit?.bit!==undefined
   const activeStage=context?1:node==='randomizer'?2:node==='grind'?4:3
   // The inner hash reads M and R. The outer hash reads R again. Both
   // hashes stay together as one digest step, with the selected one outlined.
-  const readsM=context || node==='randomizer' || node==='inner'
+  const readsM=context || !verify&&node==='randomizer' || node==='inner'
   const readsR=!context && (node==='randomizer'||!edited && (node==='inner'||node==='digest'))
   // Preview one stage without changing the equation the reader is studying.
   const preview=typeof hover==='number'?hover:undefined
   const marked=preview?['M','R','inner','digest'][preview-1]:
     hover??selectedTerm??(context?'M':node==='randomizer'?'R':node==='inner'?'inner':'digest')
-  const watch=(port:Port|number)=>({
+  const watch=(port:Port|number)=>walk?undefined:({
     onPointerEnter:(e:{pointerType:string})=>{if(e.pointerType==='mouse')point(port)},
     onPointerLeave:()=>point(undefined),
     onFocus:(e:{target:HTMLElement})=>{if(e.target.matches(':focus-visible'))point(port)},
     onBlur:()=>point(undefined),
   })
-  function pick(next:Location['node'],term?:number|'context'|null){
-    go({...at,node:next},term===undefined?(comparing?undefined:null):term)
+  function pick(next:'randomizer'|'inner'|'digest',term?:number|'context'|null){
+    if(walk){
+      walk.select(term==='context'?'bound':next==='randomizer'?'R':next)
+      return
+    }
+    editor.go({...editor.at,node:next},term===undefined?(comparing?undefined:null):term)
     // Only explicit node selections scroll. Typing and hovering never do.
     if((term===undefined&&!comparing)||term===null||term==='context')requestAnimationFrame(()=>{
       const formula=ref.current?.closest('main')?.querySelector('.ah-formula,.mf-context .mb-bound')
@@ -265,8 +301,11 @@ export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,c
     })
   }
   const inspectingR=selectedTerm==='R'
-  const inspectR=()=>pick(node==='digest'?'digest':'inner',inspectingR?null:0)
-  const chooseM=()=>pick('randomizer','context')
+  const inspectR=walk?.locateR??(()=>pick(node==='digest'?'digest':'inner',inspectingR?null:0))
+  const chooseM=()=>{
+    walk?.binding.select()
+    pick('randomizer','context')
+  }
   function line(port:Port,pts:Point[],to:Location['node'],arrow=true){
     const d=route(pts)
     const [x,y]=pts.at(-1)!,prev=pts.at(-2)!
@@ -293,7 +332,7 @@ export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,c
   function caption(label:ReactNode,value:string,against:string,rest?:string){
     const count=difference(value,against)
     return <span>{label}{count>0?
-      <span className="mf-delta" title={count+(count===1?' bit':' bits')+' changed compared with '+lab.baseline}> Δ{count}</span>:
+      <span className="mf-delta" title={count+(count===1?' bit':' bits')+' changed compared with '+lab?.baseline}> Δ{count}</span>:
       rest&&<> <i>·</i> {rest}</>}</span>
   }
   function hash(name:'inner'|'digest',coords:Point) {
@@ -302,27 +341,29 @@ export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,c
     return <button aria-label={first?'First hash · inner SHA-256':'Second hash · message digest'}
       title={label+' of H_msg_'+(sf?'sf':'sl')+' · '+name+' · 32 bytes'} {...watch(name)}
       style={area(coords)} className="mf-place mf-stage mf-hash" data-related={activeStage===3||!first&&activeStage===4} aria-pressed={node===name} onClick={()=>pick(name)}>
-      <span className="mf-picture"><b>SHA-256</b><BytePattern value={values[name]} against={compare?.[name]}/></span>
+      <span className="mf-picture"><b>{walk?(first?'First hash':'Second hash'):'SHA-256'}</b><BytePattern value={values[name]} against={compare?.[name]}/></span>
       {caption(<code>{name}</code>,values[name],reference[name],first?undefined:'32 B')}
     </button>
   }
   const chooseCounter=(n?:number)=>{
-    lab.counter(n)
-    go({...at,node:'grind'},'counter')
+    lab?.counter(n)
+    if(editor)editor.go({...editor.at,node:'grind'},'counter')
   }
   const headings=[
-    {label:'Contextualize',pos:header(vertical?[0,(input[1]+raw[1])/2]:raw),action:chooseM,
+    {label:walk?'Bind message':'Contextualize',pos:header(vertical?[0,(input[1]+raw[1])/2]:raw),action:chooseM,
       why:'Bind the message to the '+(sf?'stateless':'stateful')+' root.'},
-    {label:'Randomizer',pos:header(prf),action:()=>pick('randomizer',null),
-      why:sf?'Derive R from M, a secret key and the leaf.':
-        edit.random?'Use fresh randomness to vary R for the same M.':'Derive R from M and a secret key.'},
+    {label:verify?'Read R':'Randomizer',pos:header(prf),action:()=>pick('randomizer',null),
+      why:verify?'Take bytes 1–16 from the signature.':sf?'Derive R from M, a secret key and the leaf.':
+        edit?.random?'Use fresh randomness to vary R for the same M.':'Derive R from M and a secret key.'},
     {label:'Digest',pos:header([inner[0],(inner[1]+digest[1])/2]),action:()=>pick('inner',null),
       why:edited?'Use the edited R′ in both hashes.':'Use R in both hashes to get a 32-byte digest.'},
   ]
-  if(sf)headings.push({label:'Grinding',pos:header(vertical?[0,last[1]-24]:last),action:grind,
-    why:edited?'Check the sum with the original counter.':'Try counters until the 32 positions sum to 240.'})
+  if(sf)headings.push({label:verify?'Check sum':'Grinding',pos:header(vertical?[0,last[1]-24]:last),action:grind,
+    why:verify?'Use the received counter once. The target sum is 240.':edited?'Check the sum with the original counter.':'Try counters until the 32 positions sum to 240.'})
   const splitToFors=()=>split({kind:'fors',index:0})
-  const field=context||selectedTerm==='M'?lab.boundField:undefined
+  const term=walk?.binding.term
+  const field=walk&&term?term==='message'||term==='root'?term:'prefix':
+    context||selectedTerm==='M'?lab?.boundField:undefined
   const parts=[
     ['prefix','00 00','Context prefix'],
     ['root',sf?'sl_root':'sf_root',sf?'Stateless root':'Stateful root'],
@@ -333,10 +374,11 @@ export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,c
   const cutX=Math.round((digest[0]+last[0])/2)
   const splitY=last[1]-31
   const branch:Point=[cutX,last[1]+44]
+  const packet:Point=verify&&vertical?[Math.round(w*.19),prf[1]+48]:rTag
   const forkR:Point=[xr,edited?digest[1]:prf[1]]
   const rStart:Point=edited?rTag:[prf[0]-gap+5,prf[1]]
-  return <section id="ah-graph" className="ah-graph mf-graph" data-cue={cue}
-    data-compare-row={vertical&&(inspectingR||different)} aria-label={sf?'Message to WOTS+C positions':'Message to FORS leaves and hypertree address'} aria-busy={lab.pending}>
+  return <section id={walk?undefined:'ah-graph'} className={walk?'mf-graph sn-message':'ah-graph mf-graph'} data-cue={cue}
+    data-compare-row={vertical&&(inspectingR||different)} aria-label={sf?'Message to WOTS+C positions':'Message to FORS leaves and hypertree address'} aria-busy={lab?.pending}>
     <div className="mf-canvas" ref={ref} data-vertical={vertical} data-diff={!!compare} data-preview={preview}
       data-step={preview??activeStage}
       style={{'--mf-chart':chart+'px','--mf-height':height+'px'} as CSSProperties}>
@@ -345,13 +387,14 @@ export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,c
         {line('inner',down(inner,digest),'digest')}
         {!vertical?<>
           <path className="mf-guide" d={'M'+raw[0]+' 0 H'+last[0]}/>
-          {line('M',[[raw[0]+messageWidth/2+5,raw[1]],[xm,raw[1]]],node==='inner'?'inner':'randomizer',false)}
-          {line('M',[[xm,raw[1]],[prf[0]-gap,prf[1]]],'randomizer')}
+          {line('M',[[raw[0]+messageWidth/2+5,raw[1]],[xm,raw[1]]],verify||node==='inner'?'inner':'randomizer',false)}
+          {!verify&&line('M',[[xm,raw[1]],[prf[0]-gap,prf[1]]],'randomizer')}
           {line('M',[[xm,raw[1]],[xm,mTag[1]],[inner[0],mTag[1]],[inner[0],inner[1]-above]],'inner')}
           <circle cx={xm} cy={raw[1]} r="2.5" data-active={marked==='M'}/>
           {edited?line('R',[[rTag[0]+64,rTag[1]],[xr,rTag[1]],forkR],'digest',false):<>
             {line('R',[[prf[0]+gap-3,prf[1]],forkR],'inner',false)}
-            {line('R',[[prf[0],prf[1]+above+20],[prf[0],rTag[1]-16]],'randomizer')}
+            {verify?line('R',[[prf[0],packet[1]-16],[prf[0],prf[1]+above+20]],'randomizer'):
+              line('R',[[prf[0],prf[1]+above+20],[prf[0],packet[1]-16]],'randomizer')}
           </>}
           {line('R',[forkR,[xr,inner[1]],[inner[0]-gap,inner[1]]],'inner')}
           {line('R',edited?[forkR,[digest[0]-gap,digest[1]]]:
@@ -367,7 +410,8 @@ export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,c
             <circle cx={cutX} cy={branch[1]} r="2.5" data-active={marked==='digest'}/>
           </>}
         </>:<>
-          {line('M',[[raw[0],raw[1]+halfRaw+26],[prf[0],prf[1]-above]],'randomizer')}
+          {verify?line('R',[[packet[0]+50,packet[1]],[xr,packet[1]],[xr,prf[1]],[prf[0]-gap,prf[1]]],'randomizer'):
+            line('M',[[raw[0],raw[1]+halfRaw+26],[prf[0],prf[1]-above]],'randomizer')}
           {line('M',[[raw[0]+messageWidth/2+2,raw[1]],[xm,raw[1]],[xm,inner[1]],[inner[0]+gap,inner[1]]],'inner')}
           {edited?line('R',[rTag,[xr,inner[1]],[inner[0]-gap,inner[1]]],'inner'):
             line('R',down(prf,inner),'inner')}
@@ -382,28 +426,33 @@ export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,c
         <ol aria-label="Message preparation steps">
           {headings.map(({pos,label,action,why},i)=><li className="mf-heading" key={label} style={pos}>
             <button type="button" aria-current={activeStage===i+1?'step':undefined} onClick={action}
-              {...watch(i+1)} aria-controls="ah-ingredient" aria-describedby={'mf-why-'+i}>
-              <span>{i+1}</span>{label}
+              {...watch(i+1)} aria-controls={calculation} aria-describedby={'mf-why-'+i}>
+              {!walk&&<span>{i+1}</span>}{label}{walk&&i===3&&<Icon name="right" size={14}/>}
             </button>
             <p id={'mf-why-'+i}>{why}</p>
           </li>)}
         </ol>
         {!sf&&<div className="mf-heading mf-split-heading" style={header(last)}>
-          <button type="button" {...watch(4)} onClick={splitToFors}>Split digest <Icon name="right" size={13}/></button>
+          <button type="button" {...watch(4)} onClick={walk?grind:splitToFors}>Split digest <Icon name="right" size={13}/></button>
           <p>Select FORS leaves and a hypertree address.</p>
         </div>}
       </div>
-      <MessageInput lab={lab} style={area(input,messageWidth)}/>
+      {lab?<MessageInput lab={lab} style={area(input,messageWidth)}/>:
+        <div className="mf-place mf-text" style={area(input,messageWidth)}>
+          <span className="mf-input-label">Message</span>
+          <button className="mf-edit" onClick={()=>{chooseM();walk.binding.select('message')}}>“{walk.text}”</button>
+        </div>}
       <div className="mf-place mf-stage mf-bound" style={area(raw,messageWidth)} {...watch('M')}
         role="group" aria-label="Fields of M" data-related={readsM} data-selected={context}>
         <div className="mf-picture mf-parts">
           {parts.map(([id,text,description])=>{
             const selected=field===id||id==='prefix'&&['mode','length','context'].includes(field??'')
-            return <button key={id} aria-pressed={selected} aria-controls="ah-ingredient"
+            return <button key={id} aria-pressed={selected} aria-controls={calculation}
               aria-label={description+' · '+text} title={description}
               onClick={()=>{
                 chooseM()
-                lab.focusField(context&&field===id?undefined:id)
+                if(walk)walk.binding.select(selected?undefined:id==='prefix'?'00':id)
+                else lab.focusField(context&&field===id?undefined:id)
               }}>{text}</button>
           })}
         </div>
@@ -414,32 +463,36 @@ export function MessageGraph({at,go,lab,split,grind,selectedTerm,cue,comparing,c
       <button className="mf-place mf-tag" data-hot={selectedTerm==='M'} style={area(mTag,vertical?28:36)}
         {...watch('M')} onClick={chooseM} aria-label="M also enters the first hash" title="M also enters the first hash"><code>M</code></button>
       <button className="mf-place mf-stage mf-prf" data-related={readsR} style={area(prf)} onClick={()=>pick('randomizer')} {...watch('R')}
-        aria-label={'Randomizer R · PRF_msg_'+(sf?'sf':'sl')} title={'PRF_msg_'+(sf?'sf':'sl')+' · randomizer'}
+        aria-label={verify?'Read R from signature bytes 1 to 16':'Randomizer R · PRF_msg_'+(sf?'sf':'sl')}
+        title={verify?'Copy the 16 received bytes':'PRF_msg_'+(sf?'sf':'sl')+' · randomizer'}
         aria-pressed={!context&&node==='randomizer'}>
-        <span className="mf-picture"><b>HMAC-SHA256</b><BytePattern value={inputs.R} against={compare?.R} focus={inspectingR?lab.byte:undefined}/></span>
+        <span className="mf-picture"><b>{verify?'Bytes 1–16':'HMAC-SHA256'}</b><BytePattern value={inputs.R} against={compare?.R} focus={inspectingR?lab?.byte:undefined}/></span>
         {edited?<span>Original R</span>:caption(<code>R</code>,inputs.R,reference.R,'16 B')}
       </button>
       <button className="mf-place mf-tag mf-r-tag" data-hot={inspectingR} {...watch('R')}
-        data-edited={edited} style={area(rTag,vertical?36:126)}
-        onClick={inspectR} aria-expanded={inspectingR} aria-controls="ah-ingredient"
-        title="Inspect or change R in the signature" aria-label="Inspect the 16 bytes of R">
-        <code>{edited?'R′':'R'}</code>{!vertical&&<span>in signature</span>}<Icon name={inspectingR?'minus':vertical?'inspect':'plus'} size={13}/>
+        data-edited={edited} style={area(packet,vertical?verify?96:36:126)}
+        onClick={inspectR} aria-expanded={walk?undefined:inspectingR} aria-controls={calculation}
+        title={walk?'Locate R in the signature':'Inspect or change R in the signature'}
+        aria-label={walk?'Locate R in the signature':'Inspect the 16 bytes of R'}>
+        {verify&&vertical?<span>Signature</span>:<><code>{edited?'R′':'R'}</code>{!vertical&&<span>in signature</span>}</>}<Icon name={walk?'right':inspectingR?'minus':vertical?'inspect':'plus'} size={13}/>
       </button>
       {hash('inner',inner)}
       {hash('digest',digest)}
       <div className="mf-place mf-output" data-related={activeStage===4||node==='digest'} data-counter={sf} style={area(last,vertical&&!sf?fork*4:undefined)} {...watch('digest')}>
         {mapping?<Positions mapping={mapping} active={node==='grind'}
-          pair={cue==='Output'?lab.pair:undefined} inspect={grind}/>:<Indices short={w<380} digest={values.digest} split={split}/>}
+          verify={verify} pair={cue==='Output'?lab?.pair:undefined} inspect={grind}/>:<Indices short={w<380} digest={values.digest} split={split}/>}
       </div>
-      {mapping&&<Counter mapping={mapping} change={chooseCounter} edited={edited}
+      {mapping&&walk&&<button className="mf-place sn-fixed-counter" style={vertical?{left:0,top:counter[1]}:area(counter,132)}
+        onClick={grind}>Counter <code>{mapping.counter}</code></button>}
+      {lab?.trace.mapping&&<Counter mapping={lab.trace.mapping} change={chooseCounter} edited={edited}
         style={vertical?{left:0,top:counter[1]}:area(counter,116)}/>}
     </div>
-    {different&&<button type="button" className="mf-compare" role="switch" aria-checked={isolate} aria-label={'Changed bits only vs '+lab.baseline}
+    {lab&&different&&<button type="button" className="mf-compare" role="switch" aria-checked={isolate} aria-label={'Changed bits only vs '+lab.baseline}
       onClick={()=>setIsolate(value=>!value)}
       title="Highlight each bit that differs. The equation and bytes keep their actual values.">
       <span aria-hidden="true"/><strong>Changed bits only</strong> <span>Δ vs {lab.baseline}</span>
     </button>}
-    <span className="sr-only" aria-live="polite">{!lab.pending&&'R, '+difference(values.R,reference.R)+(edited?' bit':' bits')+' changed. Digest, '+difference(values.digest,reference.digest)+' of 256 bits changed compared with '+lab.baseline+'.'}</span>
-    {lab.error&&<p role="alert">Couldn’t calculate these values. <button onClick={lab.reset}>Reset example</button></p>}
+    {lab&&<span className="sr-only" aria-live="polite">{!lab.pending&&'R, '+difference(values.R,reference.R)+(edited?' bit':' bits')+' changed. Digest, '+difference(values.digest,reference.digest)+' of 256 bits changed compared with '+lab.baseline+'.'}</span>}
+    {lab?.error&&<p role="alert">Couldn’t calculate these values. <button onClick={lab.reset}>Reset example</button></p>}
   </section>
 }

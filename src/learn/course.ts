@@ -1,6 +1,7 @@
 import type { FxTree } from '../fxmss.ts'
 import { chainOperation, sha256 } from '../wots.ts'
-import { MESSAGE_DIGITS, twPositions } from '../wotsTw.ts'
+import { amountIndex, sampleMessage } from '../demoSignatures.ts'
+import { twPositions } from '../wotsTw.ts'
 import { publicKeyFields } from '../generationPlan.ts'
 import { decodeHex } from '../merkle.ts'
 import { splitDigest } from '../digest.ts'
@@ -55,7 +56,7 @@ const supplements=[
     intro:'Alice starts with a seed and builds both trees. Follow the pieces she keeps and the ones she shares with Bob.',
     explore:'Key generation',href:'#key-generation'},
   {id:'signing',parent:'shrincs',name:'Signing',title:'How does Alice ',em:'sign?',
-    intro:'Follow the four steps Alice takes to sign “Meet at 5” on either path.',
+    intro:'Follow the four steps Alice takes to sign “'+sampleMessage+'” on either path.',
     explore:'Signing',href:'#signing'},
   {id:'verification',parent:'shrincs',name:'Verification',title:'What does Bob ',em:'check?',
     intro:'Bob checks the message and signature against one root in Alice’s public key.',
@@ -101,7 +102,7 @@ export async function lessonExamples(tree:FxTree,check:ReturnType<typeof verific
   const inputs=await Promise.all([original,edited].map(async sample=>{
     const message=sample.stateful.message
     const bytes=new TextEncoder().encode(message)
-    return {message,last:bits(bytes.slice(-1)),digest:bits(await sha256(bytes))}
+    return {message,amountBits:bits(bytes.subarray(amountIndex,amountIndex+1)),digest:bits(await sha256(bytes))}
   }))
   const locations=splitDigest(decodeHex(original.stateless.digest))
   return {original,edited,inputs,tree,locations,fields:publicKeyFields(tree),stateless:original.stateless.proof}
@@ -116,6 +117,9 @@ export type FlowStep={stage:number,detail:number}
 export type Place={tree:number,layer:number|null}
 export type Cell={row:number,position:number}
 export const firstCell:Cell={row:0,position:0}
+// In the balanced teaching signature, chain 8 stops at 6. Use it in
+// both lessons so the nine remaining hashes are visible in the diagram.
+export const openingChain=8
 
 export function operationAt(data:Examples,cell:Cell){
   return chainOperation(data.tree.proofs[0].chains,cell.row,cell.position)
@@ -123,18 +127,15 @@ export function operationAt(data:Examples,cell:Cell){
 
 export type ChecksumMove='original'|'step'|'carry'
 
-// Both lesson inputs have a checksum just below 256. For the last example,
-// change one four-bit position on a copy, then recompute all three digits.
+// The separate carry example stops each chain at 7. Each has 8 steps
+// left, so the checksum is 32 × 8 = 256 regardless of the signed input.
 export function checksumView(input:string,selected:number,move:ChecksumMove){
   const sample=decodeHex(input)
   const start=twPositions(sample)
   const step=start.positions[selected]===15?-1:1
-  const delta=move==='carry'?start.checksum-256:move==='step'?step:0
-  const fits=(n:number)=>n+delta>=0&&n+delta<=15
-  const picked=fits(start.positions[selected])?selected:start.positions.slice(0,MESSAGE_DIGITS).findIndex(fits)
-  if(picked<0)throw new RangeError('No chain fits this checksum example')
-  sample[picked>>1]+=delta*(picked%2===0?16:1)
-  return {start,step,picked,sample,...twPositions(sample)}
+  if(move==='step')sample[selected>>1]+=step*(selected%2===0?16:1)
+  if(move==='carry')sample.fill(0x77)
+  return {start,step,picked:selected,sample,...twPositions(sample)}
 }
 
 export type Prediction='sum'|'root'

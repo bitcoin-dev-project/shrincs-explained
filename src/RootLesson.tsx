@@ -1,7 +1,6 @@
 import { useExample } from './ExampleContext.ts'
 import { useEffect, useMemo, useState } from 'react'
 import { useBipNames } from './BipNames.tsx'
-import { useWalkthrough } from './WalkthroughControls.tsx'
 import { Icon } from './Icons.tsx'
 import { Header } from './Lesson.tsx'
 import { Playback, useProofPlayer } from './ProofPlayer.tsx'
@@ -21,7 +20,6 @@ type Props={
 export function RootLesson({tree,topLeaf,back,choose,assemble}:Props){
   const top=topLeaf!==undefined
   const {toggle}=useBipNames()
-  const {setGuided}=useWalkthrough()
   const {slot:fxSlot,setSlot}=useExample()
   const [topSlot,pickTop]=useState(topLeaf??0)
   const slot=top?topSlot:fxSlot
@@ -109,7 +107,6 @@ export function RootLesson({tree,topLeaf,back,choose,assemble}:Props){
         else back()
       }else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
         e.preventDefault()
-        setGuided(true)
         jump(frame+(e.key==='ArrowRight'?1:-1))
       }else if(e.key===' '&&!e.repeat&&e.target===document.body){
         e.preventDefault()

@@ -8,6 +8,7 @@ import { HyperLesson } from './HyperLesson.tsx'
 import { Icon } from './Icons.tsx'
 import { Header } from './Lesson.tsx'
 import { SignatureSize } from './SignatureSize.tsx'
+import { openFxChains } from './SigningNavigation.ts'
 import { SignerChains } from './SignerChains.tsx'
 import { siblingCount, type FxTree } from './fxmss.ts'
 import { signingHref, signingTarget, type SigningView, type SigningSample, type StatefulSample } from './signing.ts'
@@ -29,20 +30,23 @@ export function SigningBlock({view,value,sample,tree,back,visit,finish}:Props) {
   }
   if (view==='wots-c') {
     const at=target?.view==='wots-c'?target:undefined
-    return <SignerChains key={sample.slot} chains={sample.chains} back={back} returnTo="Signing"
-      initialChain={at?.chain} search={value===0} follow={()=>visit('fxmss')}/>
+    const fromProof=history.state?.fromFxProof
+    return <SignerChains key={sample.slot} chains={sample.chains} back={fromProof?()=>history.back():back}
+      returnTo={fromProof?'FXMSS':'Signing'} initialChain={at?.chain} search={value===0}
+      follow={fromProof?undefined:()=>visit('fxmss')}/>
   }
   return <AuthenticationPath tree={tree} finish={finish} sample={sample} back={back} chains={()=>visit('wots-c')}
     initialStep={target?.view==='fxmss'?target.step:undefined}/>
 }
 
-function AuthenticationPath({tree,sample,back,chains,initialStep,finish}:{
+function AuthenticationPath({tree,sample,back,chains:visitChains,initialStep,finish}:{
   tree:FxTree, sample:StatefulSample, back:()=>void, chains:()=>void, initialStep?:number, finish:()=>void
 }) {
   const {slot,proof} = sample
   const hashes = proof.siblings.map(s=>s.digest)
   const stages = ['Leaf',...hashes.map((_,i)=>'S'+(i+1)),'Signature']
-  const p = useDiagramPlayer(stages.length-1,()=>1900,initialStep)
+  const p = useDiagramPlayer(stages.length-1,()=>1900,history.state?.fxProofStep??initialStep)
+  const chains=()=>openFxChains(p.step,visitChains)
   const sibling = proof.siblings[p.step-1]
   const offset = sample.fields.find(f=>f.id==='auth')!.start
   const level = Math.min(proof.siblings.length,p.step)
@@ -74,7 +78,7 @@ function AuthenticationPath({tree,sample,back,chains,initialStep,finish}:{
       </div>
       <div ref={p.root} className="trace-graph path-only">
         <div className="trace-tree">
-          <FxDiagram tree={tree} state={{selected:slot,used:slot,inspecting:true}} inspect={choose} proofOnly={false}
+          <FxDiagram tree={tree} state={{selected:slot,used:slot,inspecting:true}} inspect={choose} proofOnly={false} previewChains={sample.chains}
             trace={{level,comparing:false,wrongAt:Infinity,hashes:proof.hashes,siblings:hashes,hashRun:0,
               toggle:chains,pause:p.pause,visit:p.jump,signing:true}}/>
         </div>

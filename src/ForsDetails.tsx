@@ -46,7 +46,7 @@ function MessageHash({sample,change,split}:Pick<Props,'sample'|'change'> & {spli
   }
   type Term=keyof typeof inputs
   const [picked,pick]=useState<Term>('message')
-  const family=useMessageFamily('H_msg_sl','symbol')
+  const family=useMessageFamily('H_msg_sl')
   const term=(key:Term)=><button aria-pressed={!family.open&&picked===key} data-key-term={family.highlight(key)}
     onClick={()=>{family.close();pick(key)}}>{inputs[key][0]}</button>
   const [label,note,bytes]=inputs[picked]

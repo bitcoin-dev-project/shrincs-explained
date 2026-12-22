@@ -27,7 +27,7 @@ button.lr-term:is([aria-pressed=true],:hover,:focus-visible) span:not(.lr-signat
 }
 .lr-letter>span,.lr-signature span,.lr-hash-row span { display:block; color:var(--muted); font-size:13px; line-height:1.4 }
 .lr-change { display:grid; gap:5px; margin-block:14px 17px; color:var(--ink) }
-.lr-change strong { font:475 clamp(31px,3.4vw,40px)/1.1 var(--serif); letter-spacing:-.04em }
+.lr-change strong { font:475 clamp(27px,3.4vw,35px)/1.1 var(--serif); letter-spacing:-.04em }
 .lr-change em,.lr-input em { font-style:normal }
 .lr-first[data-edited=true] .lr-change em,.lr-hash-pair[data-edited=true] .lr-hash-row:last-child em { color:var(--error) }
 .lr-change span { gap:6px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; min-height:30px; color:var(--accent); font-weight:545 }
@@ -42,7 +42,7 @@ button.lr-term:is([aria-pressed=true],:hover,:focus-visible) span:not(.lr-signat
 }
 .lr-hash-row+.lr-hash-row { border-top:1px solid var(--line) }
 .lr-hash-row span { margin-bottom:9px }
-.lr-input strong { font:485 29px var(--serif); letter-spacing:-.025em; color:var(--ink); white-space:nowrap }
+.lr-input strong { font:485 26px var(--serif); letter-spacing:-.025em; color:var(--ink); white-space:nowrap }
 .lr-bits code { display:flex; gap:2px }
 .lr-bits i { display:grid; place-items:center; font:14px var(--mono); background:var(--soft); width:21px; height:29px; border-radius:3px }
 .lr-bits i[data-diff=true] { color:var(--error); background:var(--error-wash); outline:1px solid var(--error-border) }

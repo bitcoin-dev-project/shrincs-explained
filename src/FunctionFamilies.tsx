@@ -57,13 +57,12 @@ export function FunctionFamilies({name,choose}:MapProps) {
   </section>
 }
 
-// Signing and verification lay out their message operations over multiple
-// lines, so the explanation follows that block without splitting its rows.
-export function useMessageFamily(name?:FunctionName,display:'label'|'symbol'='label') {
+// Keep the FORS digest's three equations together above the comparison.
+export function useMessageFamily(name:FunctionName) {
   const id=useId()
   const trigger=useRef<HTMLButtonElement>(null)
   const [selected,set]=useState<FunctionName>()
-  const open=!!name&&selected===name
+  const open=selected===name
   const close=()=>set(undefined)
   function toggle(){
     if(open)return close()
@@ -80,12 +79,12 @@ export function useMessageFamily(name?:FunctionName,display:'label'|'symbol'='la
   return {
     open,close,
     highlight:(term:string)=>open&&isRoleInput(name,term)||undefined,
-    trigger:name&&<button ref={trigger} type="button" className={display==='symbol'?'fn-symbol':'fn-trigger'}
+    trigger:<button ref={trigger} type="button" className="fn-symbol"
       aria-expanded={open} aria-controls={id} onClick={toggle} onKeyDown={escape}
       title={'Compare '+name+' with other functions · '+families[functions[name].family].label}>
-      {display==='symbol'?name:<>Compare functions <Icon name="down" size={13}/></>}
+      {name}
     </button>,
-    panel:name&&<div id={id} hidden={!open} onKeyDown={escape}>
+    panel:<div id={id} hidden={!open} onKeyDown={escape}>
       {open && <FunctionFamilies name={name} key={name}/>}
     </div>,
   }

@@ -1,6 +1,7 @@
 import { hex } from './hashBytes.ts'
 import { useExample } from './ExampleContext.ts'
 import { Header } from './Lesson.tsx'
+import { BlockMark } from './Blocks.tsx'
 import { usePauseOnBrowse } from './WalkthroughControls.tsx'
 import { BoundMessage, MessageOutput, PositionBytes, RandomizerBytes } from './MessageBytes.tsx'
 import { GrindingDiagram, GrindOutcome } from './GrindingDiagram.tsx'
@@ -180,7 +181,7 @@ type View = {at:Location, prev?:Location, fixed?:Location, outside?:boolean}
 
 export function AddressLesson({samples,address,split,exampleFunction,messageTarget}:{
   samples:SigningExamples,address?:string,split?:boolean,exampleFunction?:FunctionName,
-  messageTarget?:{path:'message-sf'|'message-sl',slot?:number,node:'context'|'randomizer'|'digest'}
+  messageTarget?:{path:'message-sf'|'message-sl',slot?:number,node:'context'|'randomizer'|'inner'|'digest'}
 }){
   const [destination,show]=useState<Destination|undefined>(split?{kind:'fors',index:0}:undefined)
   // Contextualization assembles M. It is a separate view of the input,
@@ -355,14 +356,17 @@ export function AddressLesson({samples,address,split,exampleFunction,messageTarg
     }}>
     <div className="ah-heading">
       <h1>ADRS &amp; hashes</h1>
-      <div data-clear-trace className="ah-segments" role="group" aria-label="Hash examples">
+      <div data-clear-trace className="ah-examples" role="group" aria-label="Hash examples">
         {(Object.keys(scenes) as (keyof typeof scenes)[]).map(scene=>{
           const current=scene===at.scene||scene==='message-sf'&&isMessage(at.scene)
           return <button key={scene} aria-pressed={current} onClick={()=>{
             if(grinding&&current)backToMessage()
             else if(destination&&current)jump(at)
             else if(!current)go(visit(scene,at),scene==='message-sf'?'context':null)
-          }}>{scenes[scene]}</button>
+          }}>
+            {scene==='message-sf'?<Icon name="message"/>:<BlockMark id={scene==='wots-c'?'wots':scene}/>}
+            {scenes[scene]}
+          </button>
         })}
       </div>
     </div>

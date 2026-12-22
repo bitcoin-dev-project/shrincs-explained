@@ -48,11 +48,13 @@
 
 /* A single selected tree runs up the centre of each layer. Neighboring
    trees indicate branching without enumerating billions of addresses. */
-.hp-forest, .hp-closeup { position:relative; height:var(--scene); margin:9px 0 }
+.hp-forest, .hp-closeup { position:relative; margin:9px 0 }
+.hp-closeup { height:var(--scene) }
 @media (min-width:761px) {
   .hp-closeup { height:clamp(365px,100svh - 310px - 3 * var(--formula-space),610px) }
 }
-.hp-canvas { position:absolute; inset:0 var(--side) }
+.hp-canvas { position:relative; margin-inline:var(--side); height:max(336px,calc(var(--scene) - 28px)) }
+.hp-joined .hp-canvas { height:100% }
 .hp-landscape { display:block; fill:none; stroke-linecap:round; stroke-linejoin:round; overflow:visible; pointer-events:none }
 .hp-neighbors { stroke:var(--wire-faint); stroke-width:1 }
 .hp-neighbors > path { stroke-dasharray:2 3; stroke:var(--wire-faint) }
@@ -142,7 +144,7 @@
 .hp-terminal.reached code { font-weight:640 }
 @media (hover:hover) {
   .hp-zoom:hover { outline:1px dashed var(--accent-stroke); outline-offset:2px }
-  .hp-inspect button:hover span, .hp-label:hover span, .hp-terminal:hover, .hp-endpoint:hover {
+  .hp-inspect button:hover span, .hp-label:hover span, .hp-terminal:hover, button.hp-endpoint:hover {
     text-decoration:underline; color:var(--accent); text-underline-offset:3px;
   }
 }
@@ -165,6 +167,14 @@
 .hp-mini button:hover { color:var(--accent); text-decoration:underline; text-underline-offset:3px }
 .hp-path { height:100%; flex:1; position:relative; min-width:0 }
 .hp-path .hp-landscape { position:absolute; inset:0 }
+.hp-path span.hp-endpoint { display:flex; align-items:center }
+.hp-closeup:has(.hp-path) { margin-bottom:85px }
+.hp-closeup .hp-open-chains { position:absolute }
+.hp-path .hp-open-chains { top:calc(100% + 8px) }
+.hp-closeup .hp-open-chains::before {
+  content:''; position:absolute; left:calc(var(--stem) - 1px); bottom:100%;
+  height:12px; border-left:1.5px solid var(--accent-stroke); pointer-events:none
+}
 .hp-pending, .hp-supplied { stroke:var(--wire-strong); stroke-width:1.5 }
 .hp-pending { stroke-dasharray:3 4; stroke:var(--branch-strong) }
 .hp-sibling { fill:url(#hp-stripes); stroke:var(--accent); stroke-width:1.4 }
@@ -366,8 +376,8 @@
 }
 
 
-/* One terminal, shared by the FORS compression below and the WOTS-TW
-   signature of layer zero above. The button stays out of the wire. */
+/* The ten roots feed the same key in both views. Move the collapse
+   button to the side to leave that connection clear in the full view. */
 .hp-fors-toggle, .hp-forest-bytes {
   position:absolute; bottom:-3px; z-index:2; min-height:30px; gap:5px; white-space:nowrap;
   font-size:12.5px; font-weight:560; color:var(--accent); background:var(--paper);
@@ -375,7 +385,18 @@
 .hp-fors-toggle {
   left:calc(50% + 125px); border:1px solid var(--accent-border); border-radius:6px; padding:0 10px;
 }
-.hp-fors-toggle:is(:hover,[aria-expanded=true]) { background:var(--wash); border-color:var(--branch-strong) }
+.hp-fors-toggle > span { display:flex; align-items:center; gap:5px }
+.hp-fors-toggle[aria-expanded=false] {
+  display:flex; position:relative; inset:auto; flex-direction:column; gap:4px;
+  margin:12px auto 0; padding:5px 11px 6px; scroll-margin-block:12px;
+  font:590 13px/1.25 Inter,sans-serif;
+  background:var(--tint); border-color:var(--accent-stroke); border-radius:7px;
+}
+.hp-fors-toggle[aria-expanded=false]::before {
+  content:''; position:absolute; top:-13px; height:12px; border-left:1.5px solid var(--accent-stroke);
+}
+.hp-fors-preview { fill:none; stroke-linejoin:round; stroke-linecap:round }
+.hp-fors-toggle:is(:hover,:focus-visible,[aria-expanded=true]) { background:var(--wash); border-color:var(--branch-strong) }
 .hp-fors-toggle[aria-expanded=true] svg { transform:rotate(180deg) }
 .hp-forest-bytes { right:calc(50% + 125px); font-weight:500 }
 .hp-forest-bytes:hover { text-decoration:underline; text-underline-offset:3px }
@@ -444,7 +465,8 @@
   .hp-joined .hp-stage-label::after, .hp-joined .hp-joined-label::after { font-size:9.5px }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .hp-fors-toggle svg { transition:transform .18s }
+  .hp-fors-toggle > span svg { transition:transform .18s }
+  .hp-fors-toggle[aria-expanded=false]:hover > span svg { transform:translateY(2px) }
   .hp-joined .fs-attached { animation:hp-open-forest .32s cubic-bezier(.18,.72,.36,1) both }
 }
 @keyframes hp-open-forest {

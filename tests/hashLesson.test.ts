@@ -288,25 +288,28 @@ test('Grinding plots only consecutive tries through the first match, with the se
 
 test('A first-try match, a miss and a received edit keep their distinct counter rules',async()=>{
   const sample=samples.stateful[5]
-  const one=await traceMessage(sample,{text:'Meet at 52'})
-  assert.equal(one.attempts?.length,1)
+  const one=await traceMessage(samples.stateful[4],original)
+  const attempts=await grindAttempts(samples.stateful[4],one.inputs.digest)
+  assert.equal(attempts.length,1)
+  assert.equal(attempts[0].mapped,one.mapping?.mapped)
   assert.equal(one.mapping?.counter,0)
   assert.equal(one.mapping?.sum,240)
-  const trial=await traceMessage(sample,{text:'Meet at 6',counter:1})
-  assert.equal(trial.attempts?.length,43)
+  const trial=await traceMessage(sample,{text:'Pay Bob 6 sats',counter:1})
+  assert.equal(trial.attempts?.length,65)
   assert.equal(trial.mapping?.mapped,trial.attempts![1].mapped)
   assert.notEqual(trial.mapping?.sum,240)
-  const edited=await traceMessage(sample,{text:'Meet at 6',counter:1,bit:0})
-  assert.equal(edited.mapping?.counter,42)
+  const edited=await traceMessage(sample,{text:'Pay Bob 6 sats',counter:1,bit:0})
+  assert.equal(edited.mapping?.counter,64)
   assert.equal(edited.attempts,undefined)
   assert.notEqual(edited.mapping?.mapped,trial.attempts?.at(-1)?.mapped)
   await assert.rejects(grindAttempts(sample,sample.inputs.digest,AbortSignal.abort()),{name:'AbortError'})
 })
 
 test('Changing the message updates both hashes, the HMAC and every inspected input',async()=>{
-  assert.equal(changeCharacter('Meet at 5'),'Meet at 4')
+  assert.equal(changeCharacter('Pay Bob 5 sats'),'Pay Bob 4 sats')
+  assert.equal(changeCharacter('Pay Bob 4 sats'),'Pay Bob 5 sats')
   assert.equal(changeCharacter(''),undefined)
-  for(const text of ['Meet at 5','Bonjour !','مرحبا','🙂']){
+  for(const text of ['Pay Bob 5 sats','Bonjour !','مرحبا','🙂']){
     const changed=changeCharacter(text)!
     const encode=(word:string)=>hex(new TextEncoder().encode(word))
     assert.equal(difference(encode(text),encode(changed)),1)
@@ -315,7 +318,7 @@ test('Changing the message updates both hashes, the HMAC and every inspected inp
     const sf=sample.path==='stateful'
     const saved=sampleTrace(sample)
     assert.equal((await traceMessage(sample,original)).values.digest,sample.inputs.digest)
-    for(const text of ['', 'Meet at 4','مرحبا']){
+    for(const text of ['', 'Pay Bob 4 sats','مرحبا']){
       const trace=await traceMessage(sample,{text})
       const {values,inputs}=trace
       assert.notEqual(inputs.R,saved.inputs.R)
@@ -377,14 +380,14 @@ test('The two one-bit experiments keep distinct inputs fixed and expose the same
   const sample=samples.stateful[5]
   const flipped=await traceMessage(sample,{text:changeCharacter(original.text)!})
   assert.equal(difference(flipped.inputs.message,sample.inputs.message),1)
-  assert.equal(difference(flipped.inputs.R,sample.inputs.R),59)
-  assert.equal(difference(flipped.inputs.digest,sample.inputs.digest),128)
+  assert.equal(difference(flipped.inputs.R,sample.inputs.R),55)
+  assert.equal(difference(flipped.inputs.digest,sample.inputs.digest),138)
   const received=await traceMessage(sample,{...original,bit:24})
-  assert.equal(received.values.R.slice(6,8),'ac')
+  assert.equal(received.values.R.slice(6,8),'61')
   assert.equal(received.inputs.message,sample.inputs.message)
-  assert.equal(difference(received.values.digest,sample.inputs.digest),131)
-  assert.equal(received.mapping!.counter,75)
-  assert.equal(received.mapping!.sum,233)
+  assert.equal(difference(received.values.digest,sample.inputs.digest),129)
+  assert.equal(received.mapping!.counter,172)
+  assert.equal(received.mapping!.sum,216)
   for(const {mapping} of [sampleTrace(sample),flipped,received]){
     const positions=Array.from(mapping!.mapped,digit=>parseInt(digit,16))
     assert.equal(positions.length,32)

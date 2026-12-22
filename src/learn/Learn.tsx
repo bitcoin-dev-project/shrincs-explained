@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../Icons.tsx'
+import { siteLink } from '../siteLink.ts'
+import { shareUrl } from '../sitePages.ts'
 import { ThemeToggle } from '../ThemeToggle.tsx'
-import { firstCell, lessons, firstReview, lessonHref, type LearnLocation, type Examples, type Place } from './course.ts'
+import { firstCell, openingChain, lessons, firstReview, lessonHref, type LearnLocation, type Examples, type Place } from './course.ts'
 import { Arrow } from './Illustrations.tsx'
 import { Signatures, Hashes } from './Foundations.tsx'
 import './learn.css'
@@ -65,7 +67,7 @@ function Contents({index}:{index:number}){
 function GuideHeader({index,chapter}:LearnLocation){
   return <header className="lr-header">
     <div className="masthead">
-      <a className="brand" href="#overview" aria-label="SHRINCS Explained home">
+      <a className="brand" {...siteLink('#overview')} aria-label="SHRINCS Explained home">
         <span className="brand-mark" aria-hidden="true"/><span>SHRINCS <span>Explained</span></span>
       </a>
       <Contents key={index} index={index}/>
@@ -82,12 +84,11 @@ function GuideHeader({index,chapter}:LearnLocation){
 // The numerical examples in this course all use the same balanced tree.
 // Following a detail link opens that example, even after exploring a spine.
 function explorerUrl(hash:string) {
-  if(!location.search)return hash
   const url=new URL(location.href)
   url.searchParams.delete('tree')
   url.searchParams.delete('leaf')
   url.hash=hash
-  return url.href
+  return shareUrl(url).href
 }
 
 type LessonProps=LearnLocation&{data:Examples,openPractice:import('./practice.ts').StartPractice}
@@ -125,7 +126,7 @@ function Lesson({index,chapter,data,openPractice}:LessonProps){
   const [at,go]=useDemo<Place>('place',{tree:0,layer:null})
   const [run,setRun]=useDemo('run',startDemo(0))
   const [review,update]=useDemo('review',firstReview)
-  const [which,choose]=useDemo('chain',0)
+  const [which,choose]=useDemo('chain',openingChain)
   const destination=chapter.id==='one-time'?chapter.href:
     practiceHref(chapter,data,{review,walk,cell,at,which,slot,changed,counter,next:run.next})
   const detail=chapter.id==='complete'&&review.stage==='keys'?'Key generation':
@@ -157,11 +158,11 @@ function Lesson({index,chapter,data,openPractice}:LessonProps){
       {chapter.id==='verification'&&<Flow verify {...{data,walk,where}} set={setStep} update={updateWalk}/>}
       {chapter.id==='complete'&&<Review {...{data,review,update}}/>}
     </section>
+    {chapter.id!=='complete'&&<CheckUnderstanding chapter={chapter.id}/>}
     {'parent' in chapter?<nav className="lr-turn lr-supplement" aria-label="More on this lesson">
       <a className="lr-prev" href={lessonHref(index)} aria-label={'Back to '+lessons[index].name}>
         <Arrow back/><span>{lessons[index].name}</span>
       </a>
-      <CheckUnderstanding chapter={chapter.id}/>
       <a className="lr-deep" href={explorerUrl(destination)} aria-label={'Practice in '+detail}
         onClick={e=>{
           if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
@@ -180,7 +181,7 @@ function Lesson({index,chapter,data,openPractice}:LessonProps){
       <a className="lr-deep" href={explorerUrl(destination)} aria-label={'Explore '+detail}>
         <span>{detail}</span><Icon name="external" size={14}/>
       </a>
-      <a className="lr-next" href={next?lessonHref(index+1):'#overview'} rel="next"
+      <a className="lr-next" {...siteLink(next?lessonHref(index+1):'#overview')} rel="next"
         aria-label={next?'Next lesson, '+next.name:'Finish lessons'}>
         {next?next.name:'Finish'}<Arrow/>
       </a>

@@ -9,6 +9,8 @@ import { Header } from './Lesson.tsx'
 import { tipRail, joinTips } from './chainLayout.ts'
 import { advanceFx, initialFxState, type FxNode, type FxState, type FxTree, type Shape } from './fxmss.ts'
 import { pairAt } from './proofSteps.ts'
+import { ChainPreview, previewHeight, previewWidth } from './ChainPreview.tsx'
+import type { Chains } from './wots.ts'
 import { FxTrace } from './FxTrace.tsx'
 import { KeyGeneration, type BuildView } from './KeyGeneration.tsx'
 import './fxmss.css'
@@ -30,9 +32,9 @@ export type TraceView = {
   readSibling?: (level:number)=>void, signing?: boolean, visit?: (level: number) => void, toggle: () => void, pause: () => void
 }
 
-export function FxDiagram({ tree, state, inspect, trace, proofOnly, build }: {
+export function FxDiagram({ tree, state, inspect, trace, proofOnly, build, previewChains }: {
   tree: FxTree, state: FxState, inspect: (slot: number) => void
-  trace?: TraceView, proofOnly: boolean, build?: BuildView
+  trace?: TraceView, proofOnly: boolean, build?: BuildView, previewChains?: Chains
 }) {
   const frame = useRef<HTMLDivElement>(null)
   const [preview, setPreview] = useState<FxNode | null>(null)
@@ -52,11 +54,14 @@ export function FxDiagram({ tree, state, inspect, trace, proofOnly, build }: {
   const { selected, used } = state
   const { rows, root, shape } = tree
   const proof = tree.proofs[selected]
+  const showChainPreview = !!previewChains
   const balanced = shape === 'balanced'
   const path = !trace || !!trace.visit
   const top = path ? 49 : 36
   const besideLeaf = !balanced || width >= 740
-  const bottom = path ? besideLeaf ? 58 : 68 : 54
+  // Allow room below a leaf for the status and, on narrow trees, the sibling label.
+  const previewOffset = !balanced ? 44 : besideLeaf ? 56 : 66
+  const bottom = showChainPreview ? previewOffset + 30 : path ? besideLeaf ? 58 : 68 : 54
   // Leave room for the sibling label and the key's status on the spine.
   const inset = path && !balanced ? Math.min(84, Math.max(56, width * .145)) : 29
   const available = width - 2 * Math.max(inset, width * .063)
@@ -92,6 +97,22 @@ export function FxDiagram({ tree, state, inspect, trace, proofOnly, build }: {
   const recovered = trace && trace.level >= 0
   const connection = trace && !path ? joinTips(tipRail(width), leafX, y(proof.leaf), height) : undefined
   const visible = (n: FxNode) => !proofOnly || proof.path.includes(n) || proof.siblings.includes(n)
+  // Keep the preview attached to the selected leaf. On a sloping tree,
+  // drop below only the branches that would be covered by the button.
+  const underStem = (leaf: FxNode) => showChainPreview && !balanced &&
+    leaf.depth > proof.leaf.depth && x(leaf) + r + 50 >= leafX
+  const previewLeft = Math.max(5, Math.min(leafX - previewWidth/2, width - previewWidth - 5))
+  let previewTop = y(proof.leaf) + previewOffset
+  if (showChainPreview && !balanced) {
+    for (const {leaf,slot} of tree.proofs) {
+      if (!visible(leaf) || leaf.depth <= proof.leaf.depth) continue
+      const hasLabel = !build && slot <= used
+      const beside = leaf.index === 1 && !underStem(leaf)
+      if (x(leaf) + r + (hasLabel && beside ? 48 : 0) + 10 > previewLeft)
+        previewTop = Math.max(previewTop, y(leaf) + r + (hasLabel && !beside ? 34 : 12))
+    }
+  }
+  const marginBottom = showChainPreview ? Math.max(0, previewTop + previewHeight + 14 - height) : undefined
   const ready = (node: FxNode) => !build || build.frame >= build.plan.readyAt(node)
   const building = (node: FxNode) => build && build.frame === build.plan.readyAt(node)
   const omitted=trace?.readSibling && proofOnly ? rows.slice(1).flat().filter(n=>!visible(n)) : []
@@ -129,11 +150,11 @@ export function FxDiagram({ tree, state, inspect, trace, proofOnly, build }: {
     const target = Math.min(LEAVES - 1, Math.max(0, next))
     if (target === slot) return
     if (build) build.pause()
-    else inspect(target)
+    inspect(target)
     document.getElementById('fx-key-' + target)?.focus()
   }
 
-  return <div className={'fx-plot' + (!balanced ? ' tall-tree' : '')} ref={frame} style={{maxHeight}} role="group" data-examining={!!inspected}
+  return <div className={'fx-plot' + (!balanced ? ' tall-tree' : '')} ref={frame} style={{maxHeight, marginBottom}} role="group" data-examining={!!inspected}
     aria-label={trace?.readSibling?'Reconstruct the FXMSS root':build ? 'Build the tree. Select a leaf to explore its chains' : 'Choose a key to inspect its proof'}
     aria-describedby="fx-tree-guide">
     <span id="fx-tree-guide" className="sr-only">{trace?.readSibling?
@@ -168,6 +189,7 @@ export function FxDiagram({ tree, state, inspect, trace, proofOnly, build }: {
               <path d={d} pathLength="1" className={'fx-pair-preview' + (changed ? ' fx-error' : '')} />}
           </g>
         })}
+        {showChainPreview && <path className="fx-chain-stem" d={`M${leafX} ${y(proof.leaf)}V${previewTop}`}/>}
         {connection && trace && <path
           className={'fx-join' + (recovered ? trace.wrongAt === 0 ? ' fx-error' : ' recovered' : '')}
           d={connection} />}
@@ -219,10 +241,11 @@ export function FxDiagram({ tree, state, inspect, trace, proofOnly, build }: {
       const status = spent ? 'Spent' : next ? 'Next' : ''
       const targetWidth = Math.min(span / slots, Math.max(r * 2 + 10, 44))
       const action = trace?.readSibling && sibling ? 'Inspect supplied' : active ? path ? 'Open chains for' : 'Hide chains for' : 'Select'
-      const caption = path && !build && (status || (active ? 'Leaf' : ''))
-      const position = !balanced && leaf.index === 1
+      const caption = path && !build && (status || (active && !showChainPreview ? 'Leaf' : ''))
+      const captionGap = underStem(leaf) ? 3 : sibling && !besideLeaf ? 25 : 9
+      const position = !balanced && leaf.index === 1 && !underStem(leaf)
         ? {left:`calc(50% + ${r + 9 + (sibling ? 26 : 0)}px)`, top:'50%', transform:'translateY(-50%)'}
-        : {top: `calc(50% + ${r + (sibling && !besideLeaf ? 25 : 9)}px)`}
+        : {top: `calc(50% + ${r + captionGap}px)`}
       return <button key={slot} data-fx={emphasis(leaf)} id={'fx-key-' + slot} aria-pressed={build ? undefined : active}
         aria-label={build ? `Open all 32 chains for key ${slot}` : `${action} leaf ${slot}${sibling ? ', sibling hash' : ''}${status ? ', ' + status.toLowerCase() : ''}`}
         title={trace?.readSibling && sibling ? `Read sibling ${siblingNumber} from the signature` : build || active ? (path ? 'Show' : 'Hide') + ' the 32 WOTS+C chains' : `Inspect key ${slot}${status ? ' · ' + status : ''}`}
@@ -242,6 +265,10 @@ export function FxDiagram({ tree, state, inspect, trace, proofOnly, build }: {
         {caption && <span aria-hidden="true" className="key-caption" style={position}>{caption}</span>}
       </button>
     })}
+    {previewChains && <ChainPreview chains={previewChains} className="fx-chain-preview" style={{left:previewLeft,top:previewTop}}
+      signing={trace?.signing} inline={!!trace && !trace.signing && !trace.readSibling}
+      buildRound={build && build.frame-build.plan.steps.first}
+      open={()=>build ? build.zoom(selected) : trace?.toggle()} />}
     {trace?.visit && proof.siblings.map((node,i) => {
       const leaf = node.slot !== undefined
       // Put the first sibling's label next to its disc when there is room.
@@ -403,7 +430,7 @@ export function FxmssLesson({ examples, startLeaf, startBuilding }: {
       : full ? <><strong>All eight keys are spent.</strong> The next message needs the stateless path.</>
       : used && !inspecting ? <><strong>Key {used - 1} is spent.</strong> Key {used} is next. The root stays the same.</>
       : used ? <>Leaf {selected} is <strong>{selected < used ? 'spent' : selected === used ? 'next' : 'unused'}</strong>. Key {used} is available to sign.</>
-      : inspecting ? <><strong>Leaf {selected}</strong> needs {proof.siblings.length} sibling {proof.siblings.length === 1 ? 'hash' : 'hashes'}. Pick it again to see its 32 chains.</>
+      : inspecting ? <>Hash 32 WOTS+C tips to get <strong>leaf {selected}</strong>. Its proof uses {proof.siblings.length} sibling {proof.siblings.length === 1 ? 'hash' : 'hashes'}.</>
       : <>Eight <strong>one-time WOTS+C keys</strong> share one root. Pick a leaf to trace its proof.</>}</p>
   </div>
 
@@ -433,7 +460,8 @@ export function FxmssLesson({ examples, startLeaf, startBuilding }: {
           Proof only
         </label>}
       </div>
-      <FxDiagram tree={tree} inspect={inspect} state={state} trace={trace} build={generation} proofOnly={!building && proofOnly} />
+      <FxDiagram tree={tree} inspect={inspect} state={state} trace={trace} build={generation}
+        proofOnly={!building && proofOnly} previewChains={expanded ? undefined : proof.chains} />
     </div>
   }
 
@@ -443,7 +471,7 @@ export function FxmssLesson({ examples, startLeaf, startBuilding }: {
       <FxTrace key={shape + selected + ':' + used} proof={proof} expanded={expanded} expand={expand}
         intro={intro} treeView={treeView} followSpend={used > 0 && !inspecting}
         building={building} />
-      {building && <KeyGeneration tree={tree} slot={selected} treeView={treeView} close={toggleBuild} />}
+      {building && <KeyGeneration tree={tree} slot={selected} treeView={treeView} inspect={inspect} close={toggleBuild} />}
     </main>
   </>
 }

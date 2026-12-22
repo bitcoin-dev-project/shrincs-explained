@@ -28,7 +28,8 @@
   padding-block:clamp(17px,2.7svh,32px) clamp(21px,3.5svh,38px); isolation:isolate;
   font-size:14px; letter-spacing:-.012em; line-height:1.25; color:var(--body)
 }
-.sn-diagram .kf-heading { grid-row:1; margin-bottom:clamp(14px,2.6svh,25px); width:fit-content; color:var(--ink) }
+.sn-stage-title { grid-row:1; display:flex; align-items:center; justify-content:center; margin-bottom:clamp(14px,2.6svh,25px) }
+.sn-diagram .kf-heading { width:fit-content; margin-bottom:0; color:var(--ink) }
 .sn-diagram .kf-heading b { font-weight:inherit }
 .sn-diagram .kf-heading:is(:hover,:focus-visible,[aria-current]) { color:var(--accent) }
 .sn-diagram .kf-heading small { display:none }
@@ -98,7 +99,10 @@
 
 .sn-map { height:12%; display:flex; align-items:center; justify-content:space-between; padding-inline:10px; gap:6px }
 .sn-map small { font-size:12px; color:var(--muted) }
-.sn-plot { height:38%; display:grid; grid-template-rows:25% 75%; min-height:0 }
+.sn-plot {
+  height:38%; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:25% 75%;
+  min-height:0; container-type:inline-size
+}
 .sn-plot .sn-label { color:var(--accent); min-height:0 }
 .sn-plot .sn-label b { font-size:15px }
 .sn-fig { position:relative; color:var(--accent); min-height:0 }

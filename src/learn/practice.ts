@@ -1,6 +1,7 @@
 import {
   challenge, operationAt, type Cell, type Chapter, type Examples, type FlowStep, type Place, type ReviewState, type Walk
 } from './course.ts'
+import { sampleMessage, editedMessage } from '../demoSignatures.ts'
 import { decodeHex, LEAVES } from '../merkle.ts'
 import { readFields } from '../signatureFormat.ts'
 import { signingHref, signingPath, type SignatureField, type StateCounter } from '../signing.ts'
@@ -101,7 +102,7 @@ function flowTask({target,chapter,where,field}:Visit,bip:boolean){
   if(stage===2){
     if(detail===0||stopped)return exercise('button[data-sign-port="positions"]',sf?verify?'Check sum':'Grinding':'Split digest',
       sf?'Where do the 32 chain positions come from?':'Which bits choose the ten leaves?',
-      stopped?'The positions add up to 274. Bob stops here because WOTS+C requires 240.':
+      stopped?'The positions add up to 253. Bob stops here because WOTS+C requires 240.':
       sf?'The trial number and digest give positions that sum to 240. Bob checks the number Alice sent.':
         'The first 130 bits give ten 13-bit leaf numbers. Other bits choose the hypertree location.',3)
     if(detail===1)return exercise('[data-sign-port="first"] > button.sn-label',sf?'WOTS+C':'FORS',
@@ -137,12 +138,12 @@ export function assignment(visit:Visit,bip=true){
   const {chapter,target,keyFocus}=visit
   switch(chapter){
     case 'signatures': return target.endsWith('/message')?
-      exercise('button[aria-label="Restore original message"]','Restore','Does Bob accept the original time?',
-        'The same signature passes for “Meet at 5” and fails for “Meet at 4”.',4):
-      exercise('button[aria-label="Flip one message bit"]','Message','Watch the verdict when the time changes.',
-        'The same signature passes for “Meet at 5” and fails for “Meet at 4”.',4)
+      exercise('button[aria-label="Restore original message"]','Restore','Does Bob accept the original amount?',
+        'The same signature passes for “'+sampleMessage+'” and fails for “'+editedMessage+'”.',4):
+      exercise('button[aria-label="Flip one message bit"]','Message','Watch the verdict when the amount changes.',
+        'The same signature passes for “'+sampleMessage+'” and fails for “'+editedMessage+'”.',4)
     case 'hashes': return exercise('.mf-input-label button','Flip one bit',
-      'Watch the digest after editing just the time.',
+      'Watch the digest after editing just the amount.',
       'SHRINCS also mixes in the key and a randomizer. This digest differs from the text-only hash in Learn.')
     case 'chains': return exercise('button.key-generation','Key generation',
       'Find the source of position 0 in each row.',
@@ -158,7 +159,7 @@ export function assignment(visit:Visit,bip=true){
     }
     case 'one-time': return target==='#verification/message'?
       exercise('button[data-sign-port="positions"]','Check sum','Why can’t Bob finish the chains?',
-        'With the changed time, the same trial number gives a sum of 274. Bob stops before rebuilding a leaf.',3):
+        'With the changed amount, the same trial number gives a sum of 253. Bob stops before rebuilding a leaf.',3):
       exercise('button.hash-tips','Finish chains',
       'Follow the 32 striped values to their tips.',
       'Each row ends at position 15. The final hash combines all 32 tips into one public key.')

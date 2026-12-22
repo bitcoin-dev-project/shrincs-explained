@@ -91,6 +91,8 @@ export function HyperLesson({tree,data,initialLayer,initialForest,initialStep,in
   const [inChains,showChains] = useState(initialChain!==undefined)
   const [dialog,setDialog] = useState<Topic|null>(null)
   const focusNext = useRef<string | null>(null)
+  const beforeForest = useRef(0)
+  const fromTreePreview = useRef(false)
   const sample = edited && data.changed ? data.changed : data.original
   const n = p.current
   const forest = sample.proof.forest
@@ -128,7 +130,8 @@ export function HyperLesson({tree,data,initialLayer,initialForest,initialStep,in
     setDialog(null)
     setForsDialog({topic,height,bit})
   }
-  function openTree(i:number) {
+  function openTree(i:number,fromPreview=false) {
+    fromTreePreview.current=fromPreview
     clearDetail()
     p.pause()
     pick(i)
@@ -137,11 +140,12 @@ export function HyperLesson({tree,data,initialLayer,initialForest,initialStep,in
   function returnToHyper(i:number,collect:boolean) {
     pick(i)
     showPath(false)
-    focusNext.current=collect?'.fs-merge':'.fs-group[aria-pressed="true"]'
+    focusNext.current=collect?'.fs-merge':fromTreePreview.current?'.fs-path-preview':'.fs-group[aria-pressed="true"]'
     if (collect) p.animate(p.offset)
   }
   function toggleForest() {
     clearDetail()
+    if (!p.joined) beforeForest.current=window.scrollY
     focusNext.current='.hp-fors-toggle'
     p.toggleForest()
   }
@@ -177,7 +181,7 @@ export function HyperLesson({tree,data,initialLayer,initialForest,initialStep,in
   function back() {
     clearDetail()
     browse(undefined)
-    focusNext.current = inChains ? '.hp-open-chains, .hp-endpoint:last-child' : '.hp-zoom[data-layer="'+n+'"]'
+    focusNext.current = inChains ? '.hp-open-chains' : '.hp-zoom[data-layer="'+n+'"]'
     if (inChains) showChains(false)
     else p.back()
   }
@@ -189,7 +193,13 @@ export function HyperLesson({tree,data,initialLayer,initialForest,initialStep,in
     if (p.joined && !inChains && !inFors) {
       p.root.current?.scrollIntoView({block:'end'})
       target?.scrollIntoView({block:'nearest'})
-    } else window.scrollTo(0,0)
+    } else if (target?.matches('.hp-fors-toggle')) {
+      window.scrollTo(0,beforeForest.current)
+      target.scrollIntoView({block:'nearest'})
+    } else {
+      window.scrollTo(0,0)
+      if (target?.matches('.hp-open-chains')) target.scrollIntoView({block:'nearest'})
+    }
   },[inChains,inFors,p.detail,p.joined,n,p.root])
 
   // Keep the relevant end of the combined diagram visible on entry
@@ -244,15 +254,13 @@ export function HyperLesson({tree,data,initialLayer,initialForest,initialStep,in
     </div>
   </>}/>
   const change = () => { p.pause(); edit(!edited) }
-  const reset = () => { clearDetail(); edit(false); p.jump(0) }
+  const reset = () => { clearDetail(); edit(false); p.reset() }
   // Only the signed path has known hash inputs. Other leaves are address previews.
   const live = p.detail && !preview && !dialog && !forsDialog
   const current:Topic|null = dialog ?? (live && p.step>0 ? {topic:'hash',height:p.step,n} : null)
-  const pairAction = p.detail && p.step>0 && (p.step===XMSS_HEIGHT
-    ? <button className="hp-action" onClick={advance}>
-        {n===TOP ? finish?'Finish':'Check roots' : 'Layer '+(n+1)} <Icon name="right" size={14}/>
-      </button>
-    : <button className="hp-action hp-open-chains" onClick={chains}>35 chains <Icon name="inspect" size={14}/></button>)
+  const pairAction = p.detail && p.step===XMSS_HEIGHT && <button className="hp-action" onClick={advance}>
+    {n===TOP ? finish?'Finish':'Check roots' : 'Layer '+(n+1)} <Icon name="right" size={14}/>
+  </button>
   return <>
     <Header page={verification?'verification':signingBack?'signing':'hypertree'} path={signingBack||verification?'stateless':undefined} pause={p.pause}/>
     <main className={'hp-lesson'+(sample.edit==='signature' ? ' hp-mismatch' : '')+(p.joined?' hp-joined':'')}>
@@ -336,7 +344,7 @@ export function HyperLesson({tree,data,initialLayer,initialForest,initialStep,in
             <button className="hp-action" onClick={restoreExample}>Return to leaf {key} <Icon name="replay" size={14}/></button>
           </div> : readingFors ? <div className="fs-stage">
             <ForsReadout pause={p.pause} expanded={forsDialog?.topic} inspecting={!!(dialog||forsDialog)} digest={sample.digest} tree={forest.trees[chosen]} publicKey={forest.publicKey} step={p.forestStage}
-              changedBit={null} open={inspectFors} zoom={()=>openTree(chosen)}/>
+              changedBit={null} open={inspectFors} zoom={()=>openTree(chosen,true)}/>
           </div> : !p.detail && <Readout {...{p,sample,open,zoom,chains,change,finish}}/>}
           <p className="sr-only" aria-live="polite">{preview ? 'Previewing leaf '+preview.leaf+' at height '+preview.height : p.detail
             ? 'Layer '+n+' · '+(p.step ? 'Hash with sibling '+p.step : 'Start at leaf '+key)
@@ -353,7 +361,6 @@ export function HyperLesson({tree,data,initialLayer,initialForest,initialStep,in
       <button className="hp-action" onClick={()=>n ? open('hash',XMSS_HEIGHT,n-1) : open('fors')} aria-controls="calculation-panel">
         Signs {n ? 'root '+(n-1) : 'FORS key'} <Icon name="inspect" size={14}/>
       </button>
-      <button className="hp-action hp-open-chains" onClick={chains} aria-label={'Explore the 35 WOTS-TW chains of leaf '+key}>35 chains <Icon name="inspect" size={14}/></button>
     </>}/>}
     {current && <HyperDetails {...current} pairAction={live&&pairAction}
       onHeight={h=>open('hash',h,current.n)} tree={tree} sample={sample} pause={p.pause} close={dialog?()=>setDialog(null):undefined}

@@ -16,7 +16,7 @@ async function runningServer() {
     try {
       const lock = JSON.parse(readFileSync(join(directory, file), 'utf8'))
       if (lock.command !== 'dev' || lock.root !== process.cwd() ||
-          lock.mode !== 'development' || lock.configFile != null) continue
+          lock.mode !== 'development' || (lock.configFile && lock.configFile !== join(process.cwd(), 'vite.config.ts'))) continue
       const url = lock.urls?.local?.[0]
       if (typeof url !== 'string' || !/^http:\/\/127\.0\.0\.1:\d{1,5}\/$/.test(url)) continue
       if (!Number.isSafeInteger(lock.pid) || lock.pid <= 0) continue

@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { siteLink } from './siteLink.ts'
 import { blocks, BlockMark } from './Blocks.tsx'
 import { Icon } from './Icons.tsx'
 import { useWalkthrough } from './WalkthroughControls.tsx'
@@ -79,13 +80,15 @@ export function BlockMenu({page,leaf,pause}:Props) {
   function choice({id,href,title,description}:Block){
     // In both shapes the leaf number denotes its turn in signing order.
     const linked=id==='wots'||id==='fxmss'
-    const target=linked && page===id ? location.hash :
+    const target=linked && page===id ? location.hash || href :
       linked && leaf!==undefined ? href+'/'+leaf : href
+    const link=siteLink(target)
     return <li key={id}>
-      <a className="block-choice" href={target} aria-current={page===id?'page':undefined}
+      <a className="block-choice" href={link.href} aria-current={page===id?'page':undefined}
         aria-description={description} onClick={e=>{
           if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
-          if(location.hash===target)trigger.current?.focus()
+          if(page===id)trigger.current?.focus()
+          link.onClick(e)
           setOpen(false)
         }}>
         <BlockMark id={id}/>

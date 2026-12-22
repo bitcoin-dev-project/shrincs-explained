@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import test from 'node:test'
+import { detailExample } from '../src/flowDetail.ts'
 import { createBalancedTree } from '../src/fxmss.ts'
 import { verificationLocation, verificationHref } from '../src/VerificationNavigation.ts'
 import { comparison, receivedSignature, verificationExamples, verificationInputs } from '../src/verification.ts'
@@ -68,7 +69,7 @@ test('a changed message can halt WOTS+C before a leaf exists, while FORS follows
   assert.equal(stateless.valid,false)
   assert.notDeepEqual(stateless.proof.positions,original.stateless.proof.positions)
   const {inputs}=verificationInputs(tree,stateless)
-  assert.equal(inputs.message,Buffer.from('Meet at 4').toString('hex'))
+  assert.equal(inputs.message,Buffer.from('Pay Bob 4 sats').toString('hex'))
   assert.equal(inputs.R,original.stateless.randomizer)
   assert.equal(inputs.digest,stateless.digest)
   for(const t of [stateless,original.stateless]) {
@@ -84,6 +85,20 @@ test('a changed message can halt WOTS+C before a leaf exists, while FORS follows
     assert.equal(input,t.proof.root)
     assert.equal(comparison(t).every(b=>b.match),t.valid)
   }
+})
+
+test('the edited amount at balanced key 5 passes the position sum but fails the root comparison',async()=>{
+  const {stateful:original}=await examples(5,'none')
+  const {stateful:edited}=await examples(5,'message')
+  assert.equal(original.valid,true)
+  assert.deepEqual(edited.sig,original.sig)
+  assert.equal(edited.message,'Pay Bob 4 sats')
+  assert.ok(edited.proof.kind==='stateful')
+  assert.equal(edited.proof.sum,240)
+  assert.ok(edited.proof.root)
+  assert.notEqual(edited.proof.root,tree.root.digest)
+  assert.ok(comparison(edited).some(b=>!b.match))
+  assert.equal(edited.valid,false)
 })
 
 test('signature inspector, last parent and comparison agree on both one-bit edits',async()=>{
@@ -152,6 +167,26 @@ function inspection(trace:Walkthrough) {
     return {formula,args,input}
   }
 }
+
+test('the focused verifier uses the received R and counter even when the sum fails',async()=>{
+  for(const edit of ['none','message','signature'] as const){
+    const {stateful,stateless}=await examples(0,edit)
+    for(const trace of [stateful,stateless]){
+      const detail=detailExample(trace,0)
+      assert.equal(detail.verify,true)
+      assert.equal(detail.text,trace.message)
+      assert.equal(detail.edit,edit)
+      assert.deepEqual(detail.inputs,{
+        bound:trace.bound, R:hex(trace.sig.slice(1,17)),inner:trace.inner,digest:trace.digest,
+      })
+      if(trace.proof.kind==='stateful'){
+        assert.equal(detail.mapping?.counter,trace.proof.counter)
+        assert.equal(detail.mapping?.sum!==240,trace.proof.root===null)
+        assert.deepEqual(detail.mapping?.positions,trace.proof.positions)
+      }else assert.equal(detail.mapping,undefined)
+    }
+  }
+})
 
 test('the two inline message hashes reproduce the selected signature and message edits',async()=>{
   for(const edit of ['none','message','signature'] as const){

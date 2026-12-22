@@ -22,7 +22,7 @@ export function calculation(sample:SigningSample|VerificationSample) {
   const pre={name:'00',label:'Mode byte',bytes:'00',why:'The first zero byte introduces the contextualized message.'}
   const len={name:'len(ctx)',label:'Context length',bytes:'00',why:'A single byte gives the context length. Here it is zero.'}
   const ctx={name:'ctx',label:'Context',bytes:'',why:'This example uses an empty context. The verifier must use the same context.'}
-  const msg={name:'message',label:'Message',bytes:v.message,why:'“'+('trace' in sample?sample.trace.message:sampleMessage)+'” in UTF-8. These nine bytes travel separately from the signature.'}
+  const msg={name:'message',label:'Message',bytes:v.message,why:'“'+('trace' in sample?sample.trace.message:sampleMessage)+'” in UTF-8. These '+v.message.length/2+' bytes travel separately from the signature.'}
   const bind={name:sf?'bound_message':'contextualized_msg',label:sf?'Bound message':'Contextualized message',bytes:v.bound,why:'This joins the context prefix, the other root and the message.'}
   const ff={name:'ff × 48',label:'Key extension',bytes:'ff'.repeat(48),why:'The stateful HMAC key appends 48 bytes of ff. This separates the two signing paths.'}
   const opt={name:'opt_rand',label:'Additional randomness',bytes:v.pk_seed,why:'In this deterministic example opt_rand defaults to pk_seed. The stateless signer can instead supply 16 fresh random bytes.'}

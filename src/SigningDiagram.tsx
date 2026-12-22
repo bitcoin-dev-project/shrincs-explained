@@ -9,7 +9,8 @@ import { LEAVES } from './merkle.ts'
 import { type KeyLayout } from './generationPlan.ts'
 import { byteSize, signingHref, type SigningSample, type StateCounter } from './signing.ts'
 import { columnFor, forsWords, signingTrace, xmssWords, type SignFocus, type SignProbe } from './signingFlow.ts'
-import { previewNode, HashPrint } from './FlowParts.tsx'
+import type { OpenDiagram } from './flowDetail.ts'
+import { FlowHeading, MobileDiagramButton, previewNode, HashPrint } from './FlowParts.tsx'
 import { SigningWires } from './SigningWires.tsx'
 import { SigningFigure } from './SigningFigure.tsx'
 
@@ -20,7 +21,7 @@ export type SignState={
   preview:(focus?:SignFocus)=>void,
 }
 type Props=SignState & {
-  mark:SignFocus, select:(counter:StateCounter)=>void, clear:()=>void
+  selectStage:(id:SignFocus)=>void, openDiagram:OpenDiagram, mark:SignFocus, select:(counter:StateCounter)=>void, clear:()=>void
 }
 
 const stages=[
@@ -72,11 +73,9 @@ export function SigningDiagram(props:Props) {
   return <div ref={root} className="sn-diagram" role="group" aria-label="How SHRINCS signs a message"
     data-stage={stage} data-tracing={tracing} onClick={e=>{if(!(e.target as Element).closest('button,a,input,select'))clear()}}>
     <SigningWires {...{root,sf,lit,tracing}} focus={mark}/>
-    {stages.map(([title,short,id],i)=><button type="button" key={id} className="kf-heading"
-      aria-current={stage===i?'step':undefined} onClick={()=>pick(id)} aria-controls={'sn-stage-'+i}
-      aria-label={(i+1)+' '+title} style={{gridColumn:i+1}}>
-      <span>{i+1}</span><b>{title}</b><small>{short}</small>
-    </button>)}
+    {stages.map(([title,short,id],i)=><FlowHeading key={id} index={i} active={stage===i}
+      title={title} short={short} select={()=>props.selectStage(id)}
+      open={props.openDiagram}/>)}
     <section id="sn-stage-0" className="sn-inputs" aria-label="Signing inputs" data-open={stage===0}>
       <div className="sn-stack">
         <button {...attrs('message')} aria-label={'Message, '+sampleMessage}>
@@ -130,7 +129,7 @@ export function SigningDiagram(props:Props) {
     </section>
     <section id="sn-stage-2" className="sn-sign" aria-label={sf?'Sign with FXMSS':'Sign with SLH-DSA'} data-open={stage===2}>
       <button className="sn-map" {...attrs('positions')} aria-label={sf?'Grind the digest to 32 positions':'Split the digest into FORS leaves and a hypertree address'}>
-        {sf?<><b>Grinding</b><code>Σ = {sample.chains.sum}</code></>:<><b>Split digest</b><small>Leaves + address</small></>}
+        {sf?<><b>Grinding</b><code>Target {sample.chains.sum}</code></>:<><b>Split digest</b><small>Leaves + address</small></>}
       </button>
       {graphic(false)}{graphic(true)}
     </section>
@@ -158,5 +157,6 @@ export function SigningDiagram(props:Props) {
         {sample.fields.map(f=><i key={f.id} style={{flexGrow:f.end-f.start}} data-on={lit(`send-${f.id}`)}/>)}
       </div>
     </section>
+    <MobileDiagramButton stage={stage} open={props.openDiagram}/>
   </div>
 }

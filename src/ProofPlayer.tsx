@@ -140,13 +140,13 @@ export function PlayerBar({frame,origin=0,end,jump,playing,speed,setSpeed,play,r
   speed:number, setSpeed:(v:number)=>void, play:()=>void, reset:()=>void, longTrack?:boolean,
   label:string, resetLabel:string, children:ReactNode, finished?:boolean
 }) {
-  const {guided,close}=useWalkthrough()
+  const {guided,setGuided}=useWalkthrough()
   const action = finished ? 'Replay' : playing ? 'Pause' : 'Play'
   return <div id="walkthrough-controls" hidden={!guided} onKeyDown={e=>{
     if (e.key==='Escape') {
       e.preventDefault()
       e.stopPropagation()
-      close(true)
+      setGuided(false)
     }
   }} className={longTrack ? 'trace-controls' : 'trace-controls phase-player'} role="group"
     aria-label={label}>
@@ -166,8 +166,8 @@ export function PlayerBar({frame,origin=0,end,jump,playing,speed,setSpeed,play,r
         <Icon name="down" size={13} />
       </label>
       <button data-clear-trace aria-label={resetLabel} title={resetLabel} onClick={reset}><Icon name="replay" size={17} /><span>Reset</span></button>
-      <button type="button" className="walk-close" aria-label="Close walkthrough" title="Close walkthrough"
-        onClick={e=>close(e.detail===0)}><Icon name="close" size={17}/></button>
+      <button type="button" className="walk-close" aria-label="Close playback controls" title="Close playback controls"
+        onClick={()=>setGuided(false)}><Icon name="close" size={17}/></button>
     </div>
   </div>
 }

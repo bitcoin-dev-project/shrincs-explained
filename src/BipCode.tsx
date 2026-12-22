@@ -10,16 +10,35 @@ import './bipCode.css'
 const Excerpt=lazy(()=>import('./BipExcerpt.tsx'))
 
 type Props={steps:CodeStep[],pause?:()=>void}
-export function BipCode({steps:choices,pause}:Props){
+export function BipSource({steps:choices,id,reveal=false,onEscape}:{
+  steps:CodeStep[],id?:string,reveal?:boolean,onEscape?:(e:KeyboardEvent)=>void
+}){
   const steps=useCodeSteps(choices)
+  const [tab,pick]=useState<{group:string,index:number}>()
+  const group=steps.map(s=>s.id+':'+s.label).join('/')
+  const index=tab?.group===group?tab.index:0
+  function navigateSource(e:KeyboardEvent){
+    // Scrolling source with arrows or Home/End must never move the diagram.
+    if(e.key==='Escape')return onEscape?.(e)
+    e.stopPropagation()
+  }
+  return <section id={id} className="bc-panel" aria-label="BIP 363 reference code" onKeyDown={navigateSource}>
+      {steps.length>1&&<div className="bc-choices" role="group" aria-label="Steps in the reference code">
+        {steps.map((item,i)=><button key={i} type="button" aria-pressed={i===index}
+          onClick={()=>pick({group,index:i})}>{item.label}</button>)}
+      </div>}
+      <Suspense fallback={<span className="bc-loading">Opening source…</span>}>
+        <Excerpt step={steps[index]} reveal={reveal}/>
+      </Suspense>
+    </section>
+}
+
+export function BipCode({steps,pause}:Props){
   const tools=useContext(CalculationTools)
   const [open,show]=useCalculationChoice('source',false)
   const requested=useRef(false)
   const id=useId()
   const trigger=useRef<HTMLButtonElement>(null)
-  const [tab,pick]=useState<{group:string,index:number}>()
-  const group=steps.map(s=>s.id+':'+s.label).join('/')
-  const index=tab?.group===group?tab.index:0
   function toggle(){
     if(!open)pause?.()
     requested.current=!open
@@ -34,20 +53,7 @@ export function BipCode({steps:choices,pause}:Props){
     }
   }
   if(tools && (!tools.toolbar || !tools.columns))return null
-  function navigateSource(e:KeyboardEvent){
-    // Scrolling source with arrows or Home/End must never move the diagram.
-    escape(e)
-    e.stopPropagation()
-  }
-  const panel=<section id={id} className="bc-panel" aria-label="BIP 363 reference code" onKeyDown={navigateSource}>
-      {steps.length>1&&<div className="bc-choices" role="group" aria-label="Steps in the reference code">
-        {steps.map((item,i)=><button key={i} type="button" aria-pressed={i===index}
-          onClick={()=>pick({group,index:i})}>{item.label}</button>)}
-      </div>}
-      <Suspense fallback={<span className="bc-loading">Opening source…</span>}>
-        <Excerpt step={steps[index]} reveal={requested.current}/>
-      </Suspense>
-    </section>
+  const panel=<BipSource id={id} steps={steps} reveal={requested.current} onEscape={escape}/>
   const button=<button ref={trigger} className="bc-trigger" type="button" onClick={toggle} onKeyDown={escape}
       aria-expanded={open} aria-controls={open?id:undefined}>
       <svg viewBox="0 0 20 16" width="17" height="15" aria-hidden="true">

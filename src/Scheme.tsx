@@ -1,9 +1,13 @@
+import { FlowDetail, useFlowDetail } from './FlowDetail.tsx'
+import type { DetailStart } from './flowDetail.ts'
 import { ExampleShape } from './ExampleShape.tsx'
 import { useExample } from './ExampleContext.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Header } from './Lesson.tsx'
 import { useBipNames } from './BipNames.tsx'
 import { DiagramControls, useDiagramPlayer } from './DiagramPlayer.tsx'
+import { revealCalculation } from './revealCalculation.ts'
+import { focusDetail } from './SigningNavigation.ts'
 import { ProofView } from './SchemeFigures.tsx'
 import { verificationHref, type VerificationRoute } from './VerificationNavigation.ts'
 import { VerificationDiagram } from './VerificationDiagram.tsx'
@@ -53,6 +57,7 @@ export function Scheme({tree,samples,route}:Props){
   const field=readID(choice)
   const focus=field&&!data.fields.some(f=>f.id===field)?'signature':
     stopped&&['first','combine','second','expected','rebuilt'].includes(choice)?'compare':choice
+  const detail=useFlowDetail(p.root,focus,view)
   const first=sf&&focus!=='read-wots'?Math.max(1,words[a]):words[a]
   const selected=!manual&&stop.level!==undefined?stop.level*(sf?1:xmssWords):words[b]
   const second=trace.proof.kind==='stateful'?Math.min(selected,trace.proof.siblings.length-1):selected
@@ -63,16 +68,6 @@ export function Scheme({tree,samples,route}:Props){
     p.pause()
     setTracing(false)
     preview(undefined)
-  }
-  function reveal(){
-    const keyboard=document.activeElement?.matches('.sn-readout :focus-visible')
-    requestAnimationFrame(()=>{
-      const text=p.root.current?.querySelector<HTMLElement>('.kf-meaning')
-      if(!text)return
-      if(keyboard&&document.activeElement===document.body)text.focus({preventScroll:true})
-      if(text.getBoundingClientRect().bottom>innerHeight)
-        text.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
-    })
   }
   const move:PickVerification=(id,word,probe)=>{
     const primary=id==='first'||id==='read-wots'||id==='read-fors'
@@ -87,12 +82,21 @@ export function Scheme({tree,samples,route}:Props){
     preview(undefined)
     p.jump(verificationStep(plan,id,ordinal,sf))
   }
-  const pick:PickVerification=(...args)=>{move(...args);reveal()}
+  const pick:PickVerification=(...args)=>{
+    move(...args)
+    if(!detail.changing(args[0]))revealCalculation(p.root.current)
+  }
+  function openDiagram(start?:DetailStart){
+    if(start)move(start)
+    else move(focus,undefined,current.probe)
+    detail.expand()
+  }
   function jump(n:number){
     const next=plan[Math.max(0,Math.min(n,p.end))]
     pick(next.focus,next.level===undefined?undefined:next.level*(sf?1:xmssWords))
   }
   function play(){
+    detail.close()
     preview(undefined)
     setManual(undefined)
     setTracing(true)
@@ -103,7 +107,7 @@ export function Scheme({tree,samples,route}:Props){
     preview(undefined)
     const dest=verificationHref({path,slot,edit,...next})
     if(location.hash===dest)return
-    // In the first lesson, toggling the time is the exercise itself. Keep
+    // In the first lesson, changing the amount is the exercise itself. Keep
     // edits in this visit so Back still returns to the reader's lesson.
     if(next.edit!==undefined&&history.state?.learnPractice?.chapter==='signatures')setSlot(slot,dest)
     else location.hash=dest
@@ -129,7 +133,7 @@ export function Scheme({tree,samples,route}:Props){
         location.replace(verificationHref({path,slot,edit}))
         return
       }
-      document.querySelector<HTMLElement>('.sg-back')?.focus({preventScroll:true})
+      focusDetail(view)
       return
     }
     if(before.view){
@@ -143,10 +147,10 @@ export function Scheme({tree,samples,route}:Props){
       finishing.current=false
       const target=p.root.current?.querySelector<HTMLElement>('button[data-sign-port="'+id+'"],[data-sign-port="'+id+'"] .sn-label')
       target?.focus({preventScroll:true})
-      p.root.current?.querySelector('.sn-diagram')?.scrollIntoView({block:'nearest'})
+      p.root.current?.querySelector('.sn-detail,.sn-diagram')?.scrollIntoView({block:'nearest'})
     } else if(before.edit!==edit){
       move(edit==='none'&&focus==='inputs'?'inputs':'compare')
-      reveal()
+      revealCalculation(p.root.current)
     } else if(before.path!==path||before.slot!==slot||shape!==tree.shape){
       // During automatic playback the same step number can mean a sibling,
       // a layer or the final comparison. Carry the operation across instead.
@@ -165,7 +169,8 @@ export function Scheme({tree,samples,route}:Props){
         e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement||
         document.querySelector('dialog[open],.block-menu'))return
       if(e.key==='Escape'&&!e.repeat){
-        if(current.probe!==undefined||current.byte!==undefined)pick(focus)
+        if(detail.step)detail.close()
+        else if(current.probe!==undefined||current.byte!==undefined)pick(focus)
         else clear()
       }else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
         e.preventDefault()
@@ -200,8 +205,11 @@ export function Scheme({tree,samples,route}:Props){
         {toggle}
       </div>
       <div className="sn-flow" ref={p.root} data-path={path} data-playing={p.playing} data-stopped={stopped}>
-        <VerificationDiagram {...state} clear={clear} mark={p.playing?focus:hover??focus} change={edit=>navigate({edit})}/>
-        <VerificationReadout {...state} {...{labels,jump,visit,step}} playing={p.playing} pause={p.pause}
+        {detail.step?<FlowDetail {...state} sample={trace} step={detail.step} binding={detail.binding} close={detail.close} visit={visit}
+          locateCounter={()=>pick('read-wots',0)} locateR={()=>pick('read-R')} combine={()=>pick('combine')} finish={()=>pick('compare')}/>:
+          <VerificationDiagram {...state} selectStage={move} openDiagram={openDiagram} clear={clear} mark={p.playing?focus:hover??focus} change={edit=>navigate({edit})}/>}
+        <VerificationReadout {...state} {...{labels,jump,visit,step}} detailed={!!detail.step} expand={openDiagram}
+          binding={focus==='bound'?detail.binding:undefined} playing={p.playing} pause={p.pause}
           select={slot=>navigate({slot})} restore={()=>navigate({edit:'none'})}/>
         <DiagramControls player={{...p,step,jump,play}} labels={labels} label="Step through verification" reset={reset}
           stage={i=><><b title={labels[i]}>{plan[i].short}</b><em title={labels[i]}>{i+1}</em></>}

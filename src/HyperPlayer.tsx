@@ -31,15 +31,21 @@ export function useHyperPlayer(initialLayer?:number, initialForest=false, initia
   const forestStage = forestStages[Math.min(step,keyStep)]
   function toggleForest() {
     if (detail) return
-    if (joined) {
-      previous.current = frame===0 ? {step,at:progress.current} : null
-      seek(frame,frame ? progress.current:1)
+    // Swap the current layer and the reader's place in FORS. If they
+    // already followed the proof up to a layer, stay on that layer.
+    if (joined && frame>0) {
+      previous.current = null
+      seek(frame,progress.current)
     } else {
-      const saved = !frame && previous.current
-      if (saved) seek(saved.step,saved.at)
-      else seek(frame ? frame+keyStep : 0,progress.current)
+      const saved = previous.current
+      previous.current = {step,at:progress.current}
+      seek(saved?.step ?? 0,saved?.at)
     }
     setExpanded(!joined)
+  }
+  function reset() {
+    if (!detail) previous.current = null
+    player.jump(0)
   }
   function zoom(n:number) {
     if (!detail) overview.current = {layer:current,step,at:progress.current}
@@ -52,7 +58,7 @@ export function useHyperPlayer(initialLayer?:number, initialForest=false, initia
     setLayer(null)
     seek(check ? start+N_LAYERS+1 : resume?.step ?? start+current+1,resume?.at)
   }
-  return {...player,layer,detail,current,back,zoom,labels,joined,offset,frame,forestStage,toggleForest,
+  return {...player,layer,detail,current,back,zoom,labels,joined,offset,frame,forestStage,toggleForest,reset,
     trace:(n:number)=>player.jump(n+offset)}
 }
 export type HyperPlayer = ReturnType<typeof useHyperPlayer>

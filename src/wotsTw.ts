@@ -21,8 +21,8 @@ export function twPositions(message: Uint8Array) {
 // This input is the previous layer's root. The walkthrough test compares it
 // with the independently reconstructed root and checks every supplied value.
 export async function createTwChains() {
-  const leaf = 2
-  const message = '0ea9fbd0465c0f926423291c3c735f3e'
+  const leaf = 107
+  const message = '4e2b528dfb9c2e2dc31cd16567afe0de'
   const signature = demoSignature('stateless').slice(-(TW_CHAINS + XMSS_HEIGHT) * BYTES, -XMSS_HEIGHT * BYTES)
   return readTwChains(4,0,leaf,message,signature)
 }

@@ -1,5 +1,8 @@
-/* Shared by the ADRS page and the live equations under the building blocks. */
-:root { --formula-space:clamp(12px,6svh - 32px,28px) }
+/* The diagram and its equation share a center line throughout the playground. */
+:root {
+  --formula-space:clamp(12px,6svh - 32px,28px);
+  --formula-type:16px/1.45 var(--mono)
+}
 .ah-formula-link {
   position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:none;
   stroke:var(--active-stroke); stroke-width:1.2; stroke-linejoin:round; stroke-linecap:round
@@ -7,7 +10,7 @@
 /* The 32px hanging indent leaves a path for the input connector on wrap. */
 .formula-expression {
   display:flex; align-items:baseline; flex-wrap:wrap; gap:16px 8px;
-  font:15px/1.45 var(--mono); color:var(--body); text-align:left;
+  font:var(--formula-type); color:var(--body); text-align:left;
   width:fit-content; max-width:100%; margin-inline:auto; padding-inline-start:32px
 }
 .formula-expression > span { white-space:nowrap }
@@ -15,13 +18,13 @@
 .formula-expression :is(.ah-tail,.hf-tail) {
   display:inline-flex; flex-wrap:wrap; gap:inherit; align-items:baseline; min-width:0; max-width:100%
 }
-.formula-expression button {
+.formula-expression button,.kf-equation button {
   min-height:36px; color:var(--body); text-decoration:underline dotted var(--accent-border);
   text-underline-offset:4px; border-radius:4px
 }
-.formula-expression .formula-hash { color:var(--ink); font-weight:580 }
-.formula-expression button:is(:hover,:focus-visible) { color:var(--accent); text-decoration:underline }
-.formula-expression button[data-anchor=true] {
+.formula-expression .formula-hash,.kf-equation :is(.kf-node-link,.sn-function) { color:var(--ink); font-weight:580 }
+:is(.formula-expression,.kf-equation) button:is(:hover,:focus-visible) { color:var(--accent); text-decoration:underline }
+.formula-expression button[data-anchor=true],.kf-equation button[aria-pressed=true] {
   color:var(--accent); background:var(--wash); text-decoration:none; box-shadow:inset 0 -1.5px var(--accent); font-weight:570
 }
 :where(.formula-expression) :is(.ah-output,.hf-result) {
@@ -44,5 +47,5 @@
 }
 .digest-split s,.digest-split s code { color:var(--muted); font-weight:400 }
 @media(forced-colors:active) {
-  .formula-expression button[data-anchor=true] { outline:1px solid Highlight }
+  .formula-expression button[data-anchor=true],.kf-equation button[aria-pressed=true] { outline:1px solid Highlight }
 }

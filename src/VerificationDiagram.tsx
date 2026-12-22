@@ -3,7 +3,8 @@ import { verificationHref } from './VerificationNavigation.ts'
 import { siblingCount } from './fxmss.ts'
 import { useRef, type RefObject } from 'react'
 import { Name, useBipNames } from './BipNames.tsx'
-import { HashPrint, previewNode, withinStrip } from './FlowParts.tsx'
+import type { OpenDiagram } from './flowDetail.ts'
+import { FlowHeading, MobileDiagramButton, HashPrint, previewNode, withinStrip } from './FlowParts.tsx'
 import { Icon } from './Icons.tsx'
 import { SigningFigure } from './SigningFigure.tsx'
 import { byteSize } from './signing.ts'
@@ -13,7 +14,9 @@ import { comparison } from './verification.ts'
 import { verificationTrace, verifyStage, type VerifyFocus, type VerifyState } from './verificationFlow.ts'
 import type { Edit } from './walkthrough.ts'
 
-type Props=VerifyState & {mark:VerifyFocus,clear:()=>void,change:(edit:Edit)=>void}
+type Props=VerifyState & {
+  selectStage:(id:VerifyFocus)=>void, openDiagram:OpenDiagram, mark:VerifyFocus,clear:()=>void,change:(edit:Edit)=>void
+}
 const stages=[
   ['Inputs','Inputs','inputs'],['Hash the message','Message','bound'],
   ['Rebuild the root','Rebuild','positions'],['Compare','Check','compare']
@@ -80,10 +83,9 @@ export function VerificationDiagram(props:Props){
     role="group" aria-label="How SHRINCS verifies a signature"
     onClick={e=>{if(!(e.target as Element).closest('a,button,select,input'))clear()}}>
     <VerificationWires key={trace.path+stopped} {...{sf,root,stopped,tracing,lit,mark}}/>
-    {stages.map(([title,short,id],i)=><button key={id} className="kf-heading" aria-current={stage===i?'step':undefined}
-      style={{gridColumn:i+1}} onClick={()=>pick(id)} aria-controls={'sn-stage-'+i} aria-label={(i+1)+' '+(stopped&&i===3?'Result':title)}>
-      <span>{i+1}</span><b>{stopped&&i===3?'Result':title}</b><small>{stopped&&i===3?'Result':short}</small>
-    </button>)}
+    {stages.map(([title,short,id],i)=><FlowHeading key={id} index={i} active={stage===i}
+      title={stopped&&i===3?'Result':title} short={stopped&&i===3?'Result':short} select={()=>props.selectStage(id)}
+      verify open={props.openDiagram}/>)}
     <section id="sn-stage-0" className="sn-inputs" aria-label="Verification inputs" data-open={stage===0}>
       <div className="sn-stack">
         <button {...attrs('message')} data-changed={edit==='message'} aria-label={'Message, '+trace.message}>
@@ -179,6 +181,7 @@ export function VerificationDiagram(props:Props){
         </button>)}
       </div>
     </section>
+    <MobileDiagramButton stage={stage} open={props.openDiagram} verify/>
   </div>
 }
 

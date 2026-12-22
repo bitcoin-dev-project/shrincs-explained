@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash, createHmac } from 'node:crypto'
 import test from 'node:test'
+import { bindingTerm, detailExample, detailScene, detailStep, diagramAction, messageLabHref, messageLabTarget } from '../src/flowDetail.ts'
 import { demoSignature } from '../src/demoSignatures.ts'
 import { createFxmssExamples } from '../src/fxmss.ts'
 import { keyLayout } from '../src/generationPlan.ts'
@@ -16,6 +17,57 @@ import { createStatefulExample, hex } from '../src/wots.ts'
 const {example,chains} = await createStatefulExample()
 const {balanced,unbalanced} = await createFxmssExamples(example,chains)
 const {stateful,stateless} = await signingSamples(balanced,loadHypertree(balanced))
+
+test('only message and proof stages offer zoom, preserving a selection in the active stage',()=>{
+  for(const verify of [false,true]){
+    for(const active of [false,true]){
+      assert.equal(diagramAction(0,active,verify),undefined)
+      assert.equal(diagramAction(3,active,verify),undefined)
+      assert.deepEqual(diagramAction(1,active,verify),{
+        label:'Open message diagram',start:active?undefined:'bound',
+      })
+      assert.deepEqual(diagramAction(2,active,verify),{
+        label:verify?'Open root reconstruction diagram':'Open signing diagram',start:active?undefined:'positions',
+      })
+    }
+  }
+})
+
+test('message links preserve the exact step for every leaf and both paths',()=>{
+  for(const sample of [...stateful,stateless]){
+    const sf=sample.path==='stateful'
+    for(const [step,node] of [['bound','context'],['R','randomizer'],['inner','inner'],['digest','digest']] as const){
+      const url=messageLabHref(sample,step)
+      assert.deepEqual(messageLabTarget(url),{
+        node,slot:sf?sample.slot:undefined,path:sf?'message-sf':'message-sl',
+      })
+      assert.equal(detailScene(detailStep(step)),'message')
+    }
+  }
+  assert.equal(bindingTerm('sl_root'),bindingTerm('sf_root'))
+  assert.equal(bindingTerm('message'),'message')
+  assert.equal(messageLabTarget('#adrs/message/8/inner'),undefined)
+  assert.equal(messageLabTarget('#adrs/message/stateless/unknown'),undefined)
+  assert.equal(messageLabTarget('#adrs/message')?.node,'context')
+  assert.equal(detailScene(detailStep('positions')),'proof')
+  assert.equal(detailScene(detailStep('signature')),undefined)
+  assert.equal(detailScene(detailStep('send-R')),undefined)
+})
+
+test('the focused signing view uses the chosen digest and counter trial',()=>{
+  for(const sample of stateful){
+    const accepted=detailExample(sample)
+    assert.equal(accepted.slot,sample.slot)
+    assert.equal(accepted.mapping?.counter,sample.chains.counter)
+    assert.deepEqual(accepted.mapping?.positions,sample.chains.rows.map(row=>row.start))
+    assert.equal(accepted.mapping?.sum,240)
+    const first=detailExample(sample,0)
+    assert.equal(first.inputs.digest,sample.inputs.digest)
+    assert.equal(first.mapping?.counter,0)
+    assert.equal(first.mapping?.sum,sample.trials[0].sum)
+  }
+  assert.equal(detailExample(stateless).mapping,undefined)
+})
 
 test('the inline signing formulas use the exact message, HMAC and SHA-256 inputs on both paths',()=>{
   const secret=keyLayout(balanced).secret
@@ -134,7 +186,7 @@ test('the displayed context, HMAC and both SHA-256 calls match the draft for eit
   for (const s of [...stateful,stateless]) {
     const sf=s.path==='stateful'
     const v=s.inputs
-    const bound='0000'+(sf?slRoot:sfRoot)+Buffer.from('Meet at 5').toString('hex')
+    const bound='0000'+(sf?slRoot:sfRoot)+Buffer.from('Pay Bob 5 sats').toString('hex')
     const leaf=sf?'fc'+s.slot.toString(16).padStart(16,'0'):''
     const key=Buffer.from(prf+(sf?'ff'.repeat(48):''),'hex')
     const mac=createHmac('sha256',key).update(pk+leaf+bound,'hex').digest('hex')

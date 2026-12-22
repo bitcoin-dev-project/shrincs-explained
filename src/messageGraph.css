@@ -15,6 +15,7 @@
   text-decoration:underline; text-underline-offset:4px
 }
 .mf-text,.mf-counter { height:40px }
+.mf-text { container:message-input / inline-size }
 .mf-input-label,.mf-counter > span {
   position:absolute; inset:auto 0 100%; justify-content:space-between;
   font:480 12px/30px Inter,sans-serif; color:var(--muted); text-align:center
@@ -29,10 +30,15 @@
 .mf-edit:is(:hover,:focus-within),.mf-counter > div:is(:hover,:focus-within) { border-color:var(--accent) }
 .mf-edit:focus-within { box-shadow:0 0 0 3px var(--wash) }
 .mf-edit input {
-  font:460 clamp(18px,2.3cqw,21px)/1.2 var(--serif); letter-spacing:-.015em; width:100%; min-width:0; padding:5px 0 0;
+  font:460 clamp(16px,12cqw,19px)/1.2 var(--serif); letter-spacing:-.015em; width:100%; min-width:0; padding:5px 0 0;
   background:none; border:0; outline:none; color:var(--ink); text-overflow:ellipsis
 }
 .mf-edit svg { flex:none }
+/* Fit the amount and unit even in the narrow column of the vertical diagram. */
+@container message-input (width < 148px) {
+  .mf-edit { padding-inline:5px; gap:3px }
+  .mf-edit svg { width:13px }
+}
 .mf-counter small { display:none }
 .mf-counter > div { gap:0; justify-content:center; font:520 14px var(--mono); color:var(--ink) }
 .mf-counter button { min-height:30px; min-width:28px; white-space:nowrap; border-radius:4px }

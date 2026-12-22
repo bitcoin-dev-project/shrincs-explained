@@ -1,4 +1,4 @@
-import { sampleMessage } from './demoSignatures.ts'
+import { editedMessage, sampleMessage } from './demoSignatures.ts'
 import { decodeHex } from './merkle.ts'
 import { messageHashes, prepareMessage, type SigningSample, type StatefulSample } from './signing.ts'
 import { chainPositions, hex } from './wots.ts'
@@ -39,9 +39,11 @@ export function difference(a:string,b:string) {
   return changed
 }
 
-// Prefer the low bit of the last character. Never replace a UTF-8 byte
-// with the decoder's replacement character, which would change more bits.
+// Match the lesson on the example messages. For other text, try the low
+// bit of the last byte first and keep only valid, visible UTF-8 changes.
 export function changeCharacter(text:string) {
+  if(text===sampleMessage)return editedMessage
+  if(text===editedMessage)return sampleMessage
   const bytes=new TextEncoder().encode(text)
   if(!bytes.length)return
   const decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})

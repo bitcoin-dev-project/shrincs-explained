@@ -1,3 +1,4 @@
+import { amountIndex, editedMessage, sampleMessage } from '../demoSignatures.ts'
 import { useDemo } from './useDemo.ts'
 import { Arrow, Check, KeyIcon, Person, Print, SignaturePrint } from './Illustrations.tsx'
 import { difference, type ExampleProps } from './course.ts'
@@ -5,7 +6,7 @@ import { difference, type ExampleProps } from './course.ts'
 const explanations={
   secret:'Alice keeps this key private. Anyone who gets it could sign as Alice.',
   public:'Alice can share this key. Bob uses it to check her signatures, while only Alice has the secret key needed to sign.',
-  signature:'The pattern is Alice’s signature for “Meet at 5”. Try changing the time. The pattern stays the same.'
+  signature:'The pattern is Alice’s signature for “'+sampleMessage+'”. Change the amount and the pattern stays the same.'
 }
 type Detail=keyof typeof explanations
 function Participant({bob=false,selected,onClick}:{bob?:boolean,selected:boolean,onClick:()=>void}){
@@ -27,6 +28,10 @@ function Wire({checking=false}:{checking?:boolean}){
   </div>
 }
 
+function AmountMessage({message}:{message:string}){
+  return <strong>{message.slice(0,amountIndex)}<em key={message}>{message[amountIndex]}</em>{message.slice(amountIndex+1)}</strong>
+}
+
 export function Signatures({data,changed,change}:ExampleProps&{changed:boolean,change:(on:boolean)=>void}){
   const [detail,select]=useDemo<Detail|null>('detail',null)
   const inspect=(key:Detail)=>()=>select(detail===key?null:key)
@@ -38,13 +43,13 @@ export function Signatures({data,changed,change}:ExampleProps&{changed:boolean,c
       <div className="lr-letter">
         <span>Message Bob receives</span>
         <button className="lr-change" onClick={()=>{select(null);change(!changed)}}
-          aria-label={changed?'Restore the signed message, Meet at 5':'Change the received message to Meet at 4'}>
-          <strong>{trace.message.slice(0,-1)}<em key={trace.message}>{trace.message.at(-1)}</em></strong>
+          aria-label={changed?'Restore the signed message, '+sampleMessage:'Change the received message to '+editedMessage}>
+          <AmountMessage message={trace.message}/>
           <span>
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 17l1-5L14 2l4 4L8 16zM12 4l4 4"/>
             </svg>
-            {changed?'Restore original':'Change the time'}
+            {changed?'Restore original':'Change the amount'}
           </span>
         </button>
         <button className="lr-term" aria-pressed={detail==='signature'} aria-controls="lr-meaning" onClick={inspect('signature')}>
@@ -56,7 +61,7 @@ export function Signatures({data,changed,change}:ExampleProps&{changed:boolean,c
     </div>
     <div className="lr-response" role="status" aria-atomic="true">
       <strong className="lr-verdict" key={trace.message} data-ok={trace.valid}><Check ok={trace.valid}/>{trace.valid?'Signature matches':'Signature rejected'}</strong>
-      <p id="lr-meaning">{detail?explanations[detail]:trace.valid?'Try changing the time while keeping Alice’s signature.':'Alice signed “Meet at 5”. The same signature fails for “Meet at 4”.'}</p>
+      <p id="lr-meaning">{detail?explanations[detail]:trace.valid?'A sat is a unit of bitcoin. Try changing the amount while keeping Alice’s signature.':'Alice signed a message for 5\u00a0sats. Bob’s copy says 4\u00a0sats.'}</p>
     </div>
   </div>
 }
@@ -70,9 +75,9 @@ export function Hashes({data,changed,change}:ExampleProps&{changed:boolean,chang
     <div className="lr-hash-pair" data-edited={changed}>
       {[first,second].map((sample,i)=><div key={i} className="lr-hash-row">
         <div className="lr-input"><span>{i?'Bob received':'Alice signed'}</span>
-          <strong>{sample.message.slice(0,-1)}<em>{sample.message.at(-1)}</em></strong></div>
-        <div className="lr-bits"><span>Bits for “{sample.message.at(-1)}”</span>
-          <code>{sample.last.split('').map((bit,j)=><i key={j} data-diff={i===1&&first.last[j]!==bit}>{bit}</i>)}</code></div>
+          <AmountMessage message={sample.message}/></div>
+        <div className="lr-bits"><span>Bits for “{sample.message[amountIndex]}”</span>
+          <code>{sample.amountBits.split('').map((bit,j)=><i key={j} data-diff={i===1&&first.amountBits[j]!==bit}>{bit}</i>)}</code></div>
         <div className="lr-operation">SHA-256<Arrow/></div>
         <div className="lr-digest"><span>256 bits</span>
           <Print value={sample.digest} against={i&&show?first.digest:undefined}/></div>

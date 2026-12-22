@@ -144,10 +144,6 @@
 .vr-omitted circle { fill:var(--paper) }
 .vr-auth .trace-tree { border-bottom:1px solid var(--line) }
 .vr-auth .path-step { padding-block:7px }
-.vr-auth .path-step > button { gap:5px; min-height:32px; font-size:13px }
-@media(min-width:861px) {
-  .vr-auth .path-step > button { position:absolute; left:0 }
-}
 .vr-crumb + .wots .chain-map {
   height:clamp(var(--min-grid),calc(100svh - var(--outside-grid) - 26px),var(--max-grid))
 }

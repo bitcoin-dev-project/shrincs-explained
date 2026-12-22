@@ -14,6 +14,7 @@ import { FxDiagram } from './FxmssLesson.tsx'
 import { FxPathStep } from './FxPathStep.tsx'
 import { ForsLesson } from './ForsLesson.tsx'
 import { HyperLesson } from './HyperLesson.tsx'
+import { openFxChains } from './SigningNavigation.ts'
 import { signingTarget, type SigningView } from './signing.ts'
 import { VerificationLinks, verificationHref, type VerificationRoute } from './VerificationNavigation.ts'
 import { AUTH_START, type Walkthrough } from './walkthrough.ts'
@@ -25,7 +26,6 @@ type Props = {
 }
 
 export function useProofKeys(p:ReturnType<typeof useDiagramPlayer>,enabled:boolean,back?:()=>void) {
-  const {setGuided}=useWalkthrough()
   useEffect(()=>{
     if (!enabled) return
     function shortcut(e:KeyboardEvent) {
@@ -35,13 +35,12 @@ export function useProofKeys(p:ReturnType<typeof useDiagramPlayer>,enabled:boole
       if (back && e.key==='Escape' && !e.repeat) {e.preventDefault();back()}
       else if (e.key==='ArrowLeft' || e.key==='ArrowRight') {
         e.preventDefault()
-        setGuided(true)
         p.jump(p.step+(e.key==='ArrowRight'?1:-1))
       } else if (e.key===' ' && !e.repeat && e.target===document.body) {e.preventDefault();p.play()}
     }
     document.addEventListener('keydown',shortcut)
     return ()=>document.removeEventListener('keydown',shortcut)
-  },[enabled,p,back,setGuided])
+  },[enabled,p,back])
 }
 
 export function ProofView(props:Props) {
@@ -67,13 +66,15 @@ function Zoom({tree,trace,route,view,position,layer,back,visit,finish}:Props) {
   }
   if (!proof.chains) return null
   const slot=proof.chains.leaf
-  if (view==='wots-c') return <ChainLesson verifying chains={proof.chains} back={back}
+  const fromProof=history.state?.fromFxProof
+  const leaveChains=fromProof?()=>history.back():back
+  if (view==='wots-c') return <ChainLesson verifying chains={proof.chains} back={leaveChains}
     initialChain={target?.view==='wots-c'?target.chain:undefined} initialPosition={position} header={pause=><>
       <Header page="verification" path="stateful" verificationSlot={slot} pause={pause} inChains/>
       <div className="hp-crumb vr-crumb">
-        <button className="sg-back" onClick={back}><Icon name="left" size={15}/>Verification</button>
+        <button className="sg-back" onClick={leaveChains}><Icon name="left" size={15}/>{fromProof?'FXMSS':'Verification'}</button>
         <span>Leaf {slot} · 32 signature values</span>
-        <button onClick={()=>visit('fxmss')}>FXMSS <Icon name="right" size={15}/></button>
+        {!fromProof && <button onClick={()=>visit('fxmss')}>FXMSS <Icon name="right" size={15}/></button>}
       </div>
     </>}/>
   return <Authentication tree={tree} proof={proof} trace={trace} chains={()=>visit('wots-c')}
@@ -81,12 +82,13 @@ function Zoom({tree,trace,route,view,position,layer,back,visit,finish}:Props) {
 }
 
 type StatefulProof=Extract<Walkthrough['proof'],{kind:'stateful',root:string}>
-function Authentication({tree,trace,proof,chains,initialStep,back,finish}:Pick<Props,'tree'|'trace'|'back'|'finish'> & {
+function Authentication({tree,trace,proof,chains:visitChains,initialStep,back,finish}:Pick<Props,'tree'|'trace'|'back'|'finish'> & {
   proof:StatefulProof, chains:()=>void, initialStep:number
 }) {
   const {guided}=useWalkthrough()
   const labels=['Leaf',...proof.siblings.map((_,i)=>'S'+(i+1)),'Compare']
-  const p=useDiagramPlayer(labels.length-1,()=>1950,initialStep)
+  const p=useDiagramPlayer(labels.length-1,()=>1950,history.state?.fxProofStep??initialStep)
+  const chains=()=>openFxChains(p.step,visitChains)
   const [reading,show]=useState<number>()
   function readSibling(h:number) {p.jump(h);show(h)}
   const slot=proof.chains.leaf
@@ -105,11 +107,10 @@ function Authentication({tree,trace,proof,chains,initialStep,back,finish}:Pick<P
       </div>
       <div ref={p.root} className="trace-graph path-only">
         <div className="trace-tree">
-          <FxDiagram tree={tree} state={{selected:slot,used:-1,inspecting:true}} proofOnly
+          <FxDiagram tree={tree} state={{selected:slot,used:-1,inspecting:true}} proofOnly previewChains={proof.chains}
             inspect={chains} trace={{...result,readSibling,level,comparing,hashRun:p.step,toggle:chains,pause:p.pause,visit:h=>{show(undefined);p.jump(h)}}}/>
         </div>
-        <div className="path-step">
-          <button className="lesson-link" onClick={chains}>WOTS+C <Icon name="inspect" size={14}/></button>
+        <div className="path-step fx-path-summary">
           <div className="path-working" aria-live={p.playing?'off':'polite'} aria-atomic="true">
             <FxPathStep chains={proof.chains} tree={result} level={level} comparing={comparing} pause={p.pause}/>
           </div>

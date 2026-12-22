@@ -1,3 +1,5 @@
+import { home, pageForHash, routeUrl, shareUrl } from './sitePages.ts'
+import { showPage } from './siteHead.ts'
 import { familyExample } from './hashFamilies.ts'
 import { blocks } from './Blocks.tsx'
 import { BlockFocus } from './BlockFocus.tsx'
@@ -6,25 +8,21 @@ import { BipNamesProvider } from './BipNames.tsx'
 import type { ReactNode } from 'react'
 import { WalkthroughProvider } from './WalkthroughControls.tsx'
 import { createRoot } from 'react-dom/client'
-import { ChainLesson } from './ChainLesson.tsx'
 import { Header, Lesson } from './Lesson.tsx'
-import { verificationLocation } from './VerificationNavigation.ts'
+import { messageLabTarget } from './flowDetail.ts'
+import { verificationHref, verificationLocation } from './VerificationNavigation.ts'
 import { verificationExamples } from './verification.ts'
 import { decoderLocation } from './decoder.ts'
 import { stateLocation } from './signingState.ts'
-import { signingLocation, signingSamples } from './signing.ts'
-import { KeyLesson } from './KeyLesson.tsx'
+import { signingHref, signingLocation, signingSamples } from './signing.ts'
 import { hyperExample, loadHypertree } from './hyperPath.ts'
-import { Hypertree } from './Hypertree.tsx'
 import { Introduction } from './Introduction.tsx'
-import { SigningPaths } from './Overview.tsx'
 import { createExample, createLetterExample, initialLetters } from './merkle.ts'
 import { initialState } from './navigation.ts'
 import { ExampleContext } from './ExampleContext.ts'
 import { exampleSelection, exampleUrl, type ExampleSelection } from './exampleRoute.ts'
 import { createStatefulExample } from './wots.ts'
 import { createFxmssExamples, type FxTree } from './fxmss.ts'
-import { FxmssLesson } from './FxmssLesson.tsx'
 import './styles.css'
 
 const root = createRoot(document.getElementById('root')!)
@@ -45,7 +43,8 @@ Promise.all([createExample(), createStatefulExample()]).then(
   async ([simple, { example, chains }]) => {
     const examples=await createFxmssExamples(example,chains)
     const lessons={balanced:lessonsFor(examples.balanced),unbalanced:lessonsFor(examples.unbalanced)}
-    let activeUrl=new URL(location.href)
+    let displayedHref=location.href
+    let activeUrl=routeUrl(new URL(displayedHref))
     let active=exampleSelection(activeUrl)
     let guide:Promise<import('./learn/course.ts').Examples>|undefined
     function openPractice(url:string,visit:import('./learn/practice.ts').Visit){
@@ -54,19 +53,21 @@ Promise.all([createExample(), createStatefulExample()]).then(
       navigate()
     }
     let revision=0
-    let lessonKey=location.hash
+    let lessonKey=activeUrl.hash
     async function showLesson(selection:ExampleSelection,fragment?:string) {
       const id=++revision
-      const source=new URL(location.href)
+      const source=routeUrl(new URL(location.href))
       if (fragment) source.hash=fragment
       const url=exampleUrl(source,selection)
-      history.replaceState({...history.state,exampleLeaf:selection.slot},'',url)
+      const displayed=shareUrl(url)
+      history.replaceState({...history.state,exampleLeaf:selection.slot},'',displayed)
+      displayedHref=displayed.href
       activeUrl=url
       active=selection
       const {shape,slot}=selection
       const {hash}=url
       const lesson=lessons[shape]
-      const current=()=>id===revision&&url.href===location.href
+      const current=()=>id===revision&&displayed.href===location.href
       function update(next:ExampleSelection,fragment?:string) {
         if (!current() || next.shape===shape && next.slot===slot && (!fragment||fragment===hash)) return
         showLesson(next,fragment).catch(renderError)
@@ -75,9 +76,11 @@ Promise.all([createExample(), createStatefulExample()]).then(
       const Practice=practice?(await import('./learn/Practice.tsx')).Practice:null
       function render(content:ReactNode) {
         if (!current()) return
+        showPage(pageForHash(hash))
         const page=<CalculationProvider lesson={lessonKey}>{content}</CalculationProvider>
-        const block=blocks.some(({href})=>href===hash.split('/')[0].toLowerCase())
-        root.render(<BipNamesProvider><WalkthroughProvider>
+        const section=hash.split('/')[0].toLowerCase()
+        const block=blocks.some(({href})=>href===section)
+        root.render(<BipNamesProvider><WalkthroughProvider section={section}>
           <ExampleContext.Provider value={{shape,slot,
             setShape:shape=>update({shape,slot}),setSlot:(slot,hash)=>update({shape,slot},hash)}}>
             {Practice&&<Practice visit={practice}/>}
@@ -95,18 +98,14 @@ Promise.all([createExample(), createStatefulExample()]).then(
         return
       }
       const exampleFunction = familyExample(hash)
-      const message = /^#adrs\/message(?:\/(stateless|[0-7]))?(?:\/(digest|randomizer))?$/.exec(hash)
+      const message = messageLabTarget(hash)
       const adrs = /^#adrs(?:\/(?:digest|([a-f\d]{20}|[a-f\d]{44})))?$/i.exec(hash)
       if (adrs || exampleFunction || message) {
         const [{AddressLesson},samples] = await Promise.all([import('./AddressLesson.tsx'),lesson.signing()])
         if (!current()) return
         document.title = 'ADRS & hashes · SHRINCS Explained'
         render(<AddressLesson key={lessonKey} samples={samples} address={adrs?.[1]}
-          messageTarget={message?{
-            path:message[1]==='stateless'?'message-sl':'message-sf',
-            slot:message[1]&&message[1]!=='stateless'?Number(message[1]):undefined,
-            node:message[2]==='digest'?'digest':message[2]==='randomizer'?'randomizer':'context',
-          }:undefined}
+          messageTarget={message}
           exampleFunction={exampleFunction} split={hash.toLowerCase()==='#adrs/digest'}/>)
         return
       }
@@ -121,7 +120,8 @@ Promise.all([createExample(), createStatefulExample()]).then(
         return
       }
       if (hash === '#wots-tw') {
-        const key = (await lesson.data()).keys.at(-1)!
+        const [{ChainLesson},data] = await Promise.all([import('./ChainLesson.tsx'),lesson.data()])
+        const key = data.keys.at(-1)!
         if (!current()) return
         document.title = 'WOTS-TW · SHRINCS Explained'
         render(<ChainLesson key={lessonKey} chains={key}
@@ -173,7 +173,10 @@ Promise.all([createExample(), createStatefulExample()]).then(
         if (generation) {
           const view = generation[1]?.startsWith('stateless') ? 'stateless' : generation[1] ? 'fxmss' : undefined
           // Open the top tree on the leaf used by this example's stateless signature.
-          const topLeaf=view==='stateless' ? (await lesson.sample()).proof.layers.at(-1)!.key : undefined
+          const [{KeyLesson},sample]=await Promise.all([
+            import('./KeyLesson.tsx'), view==='stateless' ? lesson.sample() : undefined
+          ])
+          const topLeaf=sample?.proof.layers.at(-1)!.key
           if (!current()) return
           document.title = (view==='fxmss'?'FXMSS root':view?'Top XMSS tree':'Key generation') + ' · SHRINCS Explained'
           render(<KeyLesson examples={examples} view={view} topLeaf={topLeaf}/>)
@@ -187,6 +190,8 @@ Promise.all([createExample(), createStatefulExample()]).then(
           return
         }
         if (tracePath) {
+          const {Hypertree}=await import('./Hypertree.tsx')
+          if (!current()) return
           document.title = 'Stateless hypertree · SHRINCS Explained'
           render(<><Header page="signing" path="stateless" />
             <Hypertree key={lessonKey} tree={lesson.tree} signature/></>)
@@ -200,10 +205,14 @@ Promise.all([createExample(), createStatefulExample()]).then(
           return
         }
         if (!fxRoute) {
+          const {SigningPaths}=await import('./Overview.tsx')
+          if (!current()) return
           document.title = 'Two signing paths · SHRINCS Explained'
           render(<><Header page="paths" /><SigningPaths key={lessonKey} exhausted={hash !== '#paths'} tree={examples[shape]} /></>)
           return
         }
+        const {FxmssLesson}=await import('./FxmssLesson.tsx')
+        if (!current()) return
         document.title = 'FXMSS · SHRINCS Explained'
         const startBuilding = fxRoute[1] === 'keygen'
         render(<FxmssLesson key={lessonKey} examples={examples} startBuilding={startBuilding} startLeaf={slot} />)
@@ -214,31 +223,45 @@ Promise.all([createExample(), createStatefulExample()]).then(
       if (!route || (letters && (route[1] !== 'merkle-simple' || letters.toUpperCase() !== initialLetters))) {
         const sample = await lesson.sample()
         if (!current()) return
-        document.title = 'SHRINCS Explained · One public key, two ways to sign'
-        render(<><Header page="overview" /><Introduction tree={lesson.tree} sample={sample}/></>)
+        document.title = home.title
+        render(<Introduction tree={lesson.tree} sample={sample}/>)
         return
       }
-      const wots = route[1] === 'wots-c'
-      const leaf = wots?slot:Number(route[2] ?? initialState.leaf)
+      if (route[1] === 'wots-c') {
+        const {ChainLesson}=await import('./ChainLesson.tsx')
+        if (!current()) return
+        document.title = 'WOTS+C hash chains · SHRINCS Explained'
+        render(<ChainLesson key={lessonKey} chains={lesson.tree.proofs[slot].chains}
+          header={pause => <Header pause={pause} page="wots" leaf={slot} />} />)
+        return
+      }
+      const leaf = Number(route[2] ?? initialState.leaf)
       const tree = letters ? await createLetterExample(letters) : route[1] === 'merkle-simple' ? simple : example
       if (!current()) return
-      document.title = (wots ? 'WOTS+C hash chains' : 'Merkle trees') + ' · SHRINCS Explained'
-      render(wots ? <ChainLesson key={lessonKey} chains={lesson.tree.proofs[leaf].chains}
-        header={pause => <Header pause={pause} page="wots" leaf={leaf} />} />
-        : <Lesson key={lessonKey} startLeaf={leaf} example={tree} keys={tree === example ? chains : undefined} />)
+      document.title = 'Merkle trees · SHRINCS Explained'
+      render(<Lesson key={lessonKey} startLeaf={leaf} example={tree} keys={tree === example ? chains : undefined} />)
     }
     // Back and Forward can also change ?leaf or ?tree. In that case a
     // browser may fire only popstate. Handle either event once per URL.
     function navigate() {
-      if (location.href===activeUrl.href) return
-      lessonKey=location.hash
-      const next=exampleSelection(new URL(location.href),history.state?.exampleLeaf??active.slot)
+      if (location.href===displayedHref) return
+      const destination=routeUrl(new URL(location.href))
+      lessonKey=destination.hash
+      const next=exampleSelection(destination,history.state?.exampleLeaf??active.slot)
       const previous=activeUrl.hash
-      if (!history.state && previous.split('/')[0]==='#fxmss' && stateLocation(location.hash)!==undefined) {
+      if (!history.state && previous.split('/')[0]==='#fxmss' && stateLocation(destination.hash)!==undefined) {
         history.replaceState({fromFx:true},'')
       }
       const before=verificationLocation(previous,active.shape)
-      const after=verificationLocation(location.hash,next.shape)
+      const after=verificationLocation(destination.hash,next.shape)
+      // Only a detour into the same proof's chains changes the Back button.
+      // Use the normal link builders so explicit leaf 0 and edited proofs work too.
+      if (!history.state && destination.hash.endsWith('/wots-c')) {
+        const signing=signingLocation(previous,active.shape)
+        const chains=before?.view==='fxmss' ? verificationHref({...before,view:'wots-c',value:undefined})
+          : signing?.view==='fxmss' ? signingHref(signing.counter,'wots-c') : undefined
+        if (chains===destination.hash) history.replaceState({fromFxProof:true},'')
+      }
       showLesson(next).catch(renderError)
       // Keep the calculation in view when comparing examples or changing
       // just one bit. Larger, optional proof diagrams still open at the top.

@@ -12,8 +12,8 @@ export function Practice({visit}:{visit:Visit}){
   const [moved,notice]=useState(false)
   const {bip}=useBipNames()
   // A message edit stays in this history entry. On reload, point to the
-  // control for the time on screen, even if the visit began with the other one.
-  const current=visit.chapter==='signatures'?{...visit,target:location.hash}:visit
+  // control for the amount on screen, even if the visit began with the other one.
+  const current=visit.chapter==='signatures'?{...visit,target:location.hash||'#verification'}:visit
   const {selector,action,shortAction,goal,observation,stage}=assignment(current,bip)
   useEffect(()=>{
     if(closed||done)return

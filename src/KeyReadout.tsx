@@ -1,11 +1,10 @@
 import { useExample } from './ExampleContext.ts'
 import { Fragment, useRef, useState, type ReactNode } from 'react'
-import { BipCode } from './BipCode.tsx'
+import { ReferenceTools, useReference } from './ReferenceTools.tsx'
 import { keySteps, step, type CodeStep } from './bipSteps.ts'
 import { describeField, rowNames, rowSymbols } from './KeyBytes.tsx'
 import { watchKey, type KeyActions } from './KeyTrees.tsx'
 import type { KeyFocus, KeyLayout, KeyRow } from './generationPlan.ts'
-import { Icon } from './Icons.tsx'
 import { TOP_LEAVES, XMSS_HEIGHT } from './xmss.ts'
 
 type Props=KeyActions & {playing:boolean, pause:()=>void, other:KeyLayout}
@@ -48,7 +47,8 @@ function RootEquation({name,pick,preview,visit,pause}:Pick<Props,'pick'|'preview
   }
   function number(id:string) {
     return <button aria-pressed={arg===id} aria-label={id+' = '+values[id][0]}
-      onClick={()=>inspectArgument(id)}>{values[id][0]}</button>
+      onClick={()=>inspectArgument(id)}
+      onKeyDown={e=>{if(arg&&e.key==='Escape'){e.preventDefault();select(undefined)}}}>{values[id][0]}</button>
   }
   function term(to:KeyFocus,text:string=to){
     return <button onClick={()=>pick(to)} {...watchKey(preview,to)}>{text}</button>
@@ -145,26 +145,15 @@ function ByteTable({layout,other,focus,pick,preview}:Props) {
 
 export function KeyReadout(props:Props) {
   const {slot}=useExample()
-  const {focus,playing,pause,tree}=props
-  const [open,set]=useState(false)
-  const trigger=useRef<HTMLButtonElement>(null)
-  function toggle(){
-    pause()
-    set(!open)
-    if(!open)requestAnimationFrame(()=>document.getElementById('kf-bytes')?.scrollIntoView({block:'nearest'}))
-  }
+  const {focus,playing,pause}=props
+  const reference=useReference(pause)
   return <section className="kf-readout" id="kf-calculation" aria-label="Key generation calculation"
-    onKeyDown={e=>{if(open&&e.key==='Escape'){set(false);trigger.current?.focus()}}}>
+    onKeyDown={reference.escape}>
     <div className="kf-meaning" tabIndex={-1} aria-live={playing?'off':'polite'} aria-atomic="true">
-      <p><Explanation {...props}/></p>
       <div className="kf-equation">{equation(props)}</div>
+      <p><Explanation {...props}/></p>
     </div>
-    <div className="kf-more">
-      <button ref={trigger} className="kf-bytes-toggle" aria-expanded={open}
-        aria-controls="kf-bytes" onClick={toggle}>{open?'Hide bytes':'Show bytes'} <Icon name={open?'minus':'plus'} size={14}/></button>
-      <BipCode steps={snippets(focus)} pause={pause}/>
-      <a className="lesson-link" href={slot?'#signing/'+slot:'#signing'}>Signing <span aria-hidden="true">→</span></a>
-      <div id="kf-bytes" hidden={!open}>{open&&<ByteTable {...props}/>}</div>
-    </div>
+    <ReferenceTools reference={reference} steps={snippets(focus)} bytes={<ByteTable {...props}/>}
+      navigation={<a className="lesson-link" href={slot?'#signing/'+slot:'#signing'}>Signing <span aria-hidden="true">→</span></a>}/>
   </section>
 }

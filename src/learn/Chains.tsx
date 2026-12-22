@@ -4,7 +4,7 @@ import { fingerprint } from '../merkle.ts'
 import { chainOperation } from '../wots.ts'
 import { Icon } from '../Icons.tsx'
 import { Actions, Arrow, PositionChoice, Print, Reset } from './Illustrations.tsx'
-import type { ExampleProps } from './course.ts'
+import { openingChain, type ExampleProps } from './course.ts'
 
 const end=15
 type Row=ExampleProps['data']['tree']['proofs'][0]['chains']['rows'][number]
@@ -54,7 +54,7 @@ function Chain({row,position,select}:{row:Row,position:number,select?:(i:number)
 export function Chains({data}:ExampleProps){
   const [position,select]=useDemo('position',0)
   const chains=data.tree.proofs[0].chains
-  const row=chains.rows[0]
+  const row=chains.rows[openingChain]
   const previous=Math.max(position-1,0)
   const atEnd=position===end
   return <div className="lr-chain">
@@ -62,7 +62,7 @@ export function Chains({data}:ExampleProps){
       <Value title={previous?'Position '+previous:'Secret start'} value={row.hashes[previous].slice(0,32)}/>
       <div className="lr-process"><span>Hash</span><Arrow/></div>
       <Value title={atEnd?'Tip · 15':'Position '+(position||1)}
-        value={position?chainOperation(chains,0,position).digest.slice(0,32):undefined}/>
+        value={position?chainOperation(chains,row.index,position).digest.slice(0,32):undefined}/>
     </div>
     <Chain {...{row,position,select}}/>
     <div className="lr-actions">

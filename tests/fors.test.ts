@@ -79,9 +79,9 @@ test('read 130 consecutive bits big-endian and ignore the last six',()=>{
 // Each PRF input has a different type from the leaf it feeds.
 function prefix(type:number,height:number,index:number) {
   const head=Buffer.alloc(86)
-  head.writeBigUInt64BE(317327035n,65)
+  head.writeBigUInt64BE(14388712444n,65)
   head[73]=type
-  head.writeUInt32BE(414,74)
+  head.writeUInt32BE(285,74)
   head.writeUInt32BE(height,78)
   head.writeUInt32BE(index,82)
   return head
@@ -89,7 +89,7 @@ function prefix(type:number,height:number,index:number) {
 const digest=(...words:Uint8Array[])=>createHash('sha256').update(Buffer.concat(words)).digest().subarray(0,16)
 
 test('the supplied secrets, all 130 ordered hashes and T_k agree with the fixed signature',async()=>{
-  assert.deepEqual(original.trees.map(t=>t.position),[1541,5454,2937,7947,4807,7766,4034,4519,4771,781])
+  assert.deepEqual(original.trees.map(t=>t.position),[5765,4119,5079,7819,41,5487,4067,5116,2609,7042])
   const {sig}=sample
   assert.deepEqual(original.signature,sig.slice(17,2257))
   const at=forsInputs(original.address)
@@ -118,7 +118,7 @@ test('the supplied secrets, all 130 ordered hashes and T_k agree with the fixed 
     return current
   })
   const pk=digest(prefix(4,0,0),...roots)
-  assert.equal(pk.toString('hex'),'a75488376b974c4d64171d5908dce1f8')
+  assert.equal(pk.toString('hex'),'d742a36f6323c4f9e44fab3ade9bbaa4')
   assert.deepEqual(pk,Buffer.from(original.publicKey))
   assert.equal(hex(original.publicKey),sample.proof.layers[0].signed)
   await assert.rejects(recoverForest(original.digest,original.signature.slice(1),original.address),RangeError)
@@ -144,7 +144,7 @@ test('a digest edit changes exactly one FORS root and carries a different key th
     const i=Math.floor(bit/13)
     assert.deepEqual(changed.forest.signature,original.signature)
     assert.deepEqual(changed.forest.address,original.address)
-    assert.equal(changed.positions[i],i===0?5637:780)
+    assert.equal(changed.positions[i],i===0?1669:7043)
     assert.deepEqual(changed.roots.flatMap((root,j)=>root===sample.proof.roots[j]?[]:[j]),[i])
     assert.notEqual(changed.leaf,sample.proof.leaf)
     assert.equal(changed.leaf,changed.layers[0].signed)
@@ -155,7 +155,7 @@ test('a digest edit changes exactly one FORS root and carries a different key th
     assert.notEqual(changed.root,sample.expected)
   }
   assert.equal(sample.proof.root,sample.expected)
-  assert.equal(original.trees[0].bits,'0011000000101')
+  assert.equal(original.trees[0].bits,'1011010000101')
 })
 
 test('both forest orientations and the close-up keep each fork on the side selected by the bit',()=>{
@@ -182,16 +182,19 @@ test('both forest orientations and the close-up keep each fork on the side selec
       assert.ok(last.tip.y-last.head.y>60)
     }
   }
-  for(const width of [245,900]) {
+  for(const [width,height,miniature] of [[245,390,false],[900,390,false],[104,34,true]] as const) {
+    const inset=miniature ? 4 : 36
     for(let leaf=0;leaf<8192;leaf++) {
-      const {nodes,radius}=forsPath(leaf,{width,height:390})
+      const {nodes,radius}=forsPath(leaf,{width,height},miniature)
+      assert.ok(nodes[0].y<=height-3 && nodes[13].y>=3)
       assert.equal(nodes[13].sibling,null)
       for(let h=0;h<13;h++) {
         const {x,y,sibling}=nodes[h]
         assert.equal(x>sibling!,!!((leaf>>h)&1))
         assert.ok(Math.abs((x+sibling!)/2-nodes[h+1].x)<1e-6)
-        assert.ok(Math.abs(x-sibling!)>2*radius && y-nodes[h+1].y>=24)
-        assert.ok(sibling!>=36 && sibling!<=width-36)
+        assert.ok(Math.abs(x-sibling!)>2*radius && y-nodes[h+1].y>=(miniature?2:24))
+        assert.ok(sibling!>=inset && sibling!<=width-inset)
+        assert.ok(x>=inset && x<=width-inset)
       }
     }
   }

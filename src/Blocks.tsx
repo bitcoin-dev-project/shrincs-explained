@@ -1,11 +1,11 @@
-// Keep the lesson index and the compact navigation in the same order.
+// The landing page and header menu share one reading order.
 export const blocks = [
-  {id:'adrs', href:'#adrs', title:'ADRS & hashes', description:'From address to hash'},
-  {id:'wots', href:'#wots-c', title:'WOTS+C', description:'32 chains with a fixed sum'},
-  {id:'fxmss', href:'#fxmss', title:'FXMSS', description:'A tree of one-time keys'},
-  {id:'fors', href:'#fors', title:'FORS', description:'Ten trees, one public key'},
-  {id:'wots-tw', href:'#wots-tw', title:'WOTS-TW', description:'Chains with a checksum'},
-  {id:'hypertree', href:'#hypertree', title:'Hypertree', description:'Five layers of XMSS trees'},
+  {id:'adrs', href:'#adrs', title:'ADRS & hashes', description:'Trace a single hash', path:'both'},
+  {id:'wots', href:'#wots-c', title:'WOTS+C', description:'Sign with 32 chains', path:'stateful'},
+  {id:'fxmss', href:'#fxmss', title:'FXMSS', description:'Build a tree of keys', path:'stateful'},
+  {id:'fors', href:'#fors', title:'FORS', description:'Pick one leaf per tree', path:'stateless'},
+  {id:'wots-tw', href:'#wots-tw', title:'WOTS-TW', description:'Add a checksum', path:'stateless'},
+  {id:'hypertree', href:'#hypertree', title:'Hypertree', description:'Link five tree layers', path:'stateless'},
 ] as const
 
 export function BlockMark({ id }: { id: string }) {

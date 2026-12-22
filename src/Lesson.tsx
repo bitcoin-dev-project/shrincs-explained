@@ -1,10 +1,10 @@
+import { siteLink } from './siteLink.ts'
 import { useExample } from './ExampleContext.ts'
-import { WalkthroughButton } from './WalkthroughControls.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 import { useVerification } from './VerificationNavigation.ts'
 import { BlockMenu } from './BlockMenu.tsx'
 import { useSigningNavigation } from './SigningNavigation.ts'
-import { useEffect, useReducer, useRef, useState, type Dispatch } from 'react'
+import { useEffect, useReducer, useState, type Dispatch } from 'react'
 import type { SigningPath } from './demoSignatures.ts'
 import { HEIGHT, type Proof, type Example, type HashNode } from './merkle.ts'
 import { describe, prefix, spanOf } from './notation.ts'
@@ -32,16 +32,14 @@ const parameterTopics: Partial<Record<Page, string>> = {
 export function Header({ pause, page, leaf, path, inChains = false, inFors = false, verificationSlot, specSection, pageHref }: {
   pause?: () => void, page: Page, leaf?: number, path?: SigningPath, inChains?: boolean, inFors?: boolean, verificationSlot?: number, specSection?: string, pageHref?: string
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const signing = useSigningNavigation()
   const verification = useVerification()
-  const wots = inChains || page === 'wots' || page === 'wots-tw'
   const section = specSection ?? sections[inFors?'fors':page]
   const topic = inFors ? parameterTopics.fors
     : inChains ? (path === 'stateless' || page === 'hypertree' ? parameterTopics['wots-tw'] : parameterTopics.wots)
     : path === 'stateless' && (page === 'verification' || page === 'adrs') ? 'SPHX_DIGEST_PREFIX_SIZE'
     : path === 'stateless' && page === 'signing' ? 'SHRINCS_SL_SIGNATURE_SIZE'
-    : path === 'stateless' ? parameterTopics.hypertree : parameterTopics[page]
+    : path === 'stateless' && page !== 'overview' ? parameterTopics.hypertree : parameterTopics[page]
   const {slot}=useExample()
   const selected=verificationSlot??leaf??slot
   const stateless = path==='stateless'||page==='wots-tw'||page==='fors'||page==='hypertree'
@@ -50,115 +48,34 @@ export function Header({ pause, page, leaf, path, inChains = false, inFors = fal
     <header>
       {/* Keyboard navigation here must not advance the lesson underneath. */}
       <div className="masthead" onKeyDown={e=>e.stopPropagation()}>
-        <a href="#overview" className="brand" aria-label="SHRINCS Explained" title="SHRINCS Explained home"
+        <a {...siteLink('#overview')} className="brand" aria-label="SHRINCS Explained" title="SHRINCS Explained home"
           aria-current={page==='overview'?'page':undefined}><span className="brand-mark" aria-hidden="true" />
           <span>SHRINCS <span>Explained</span></span>
         </a>
         <nav aria-label="Lessons" className="lesson-nav">
           <BlockMenu page={page} leaf={leaf??slot} pause={pause} />
-          <a href="#key-generation" aria-label="Key generation" aria-current={page === 'key-generation' ? 'page' : undefined}>
+          <a {...siteLink('#key-generation')} aria-label="Key generation" aria-current={page === 'key-generation' ? 'page' : undefined}>
             <span className="nav-full">Key generation</span><span className="nav-short">Key gen</span>
           </a>
-          <a href={(page==='signing'&&pageHref) || signing?.home || '#signing'+variant} aria-current={page === 'signing' ? 'page' : undefined}>
+          <a {...siteLink((page==='signing'&&pageHref) || signing?.home || '#signing'+variant)} aria-current={page === 'signing' ? 'page' : undefined}>
             <span className="stage-full">Signing</span><span className="stage-short">Sign</span>
           </a>
-          <a href={(page==='verification'&&pageHref) || verification?.home || signing?.verification || '#verification'+variant}
+          <a {...siteLink((page==='verification'&&pageHref) || verification?.home || signing?.verification || '#verification'+variant)}
             aria-current={page === 'verification' ? 'page' : undefined}>
             <span className="stage-full">Verification</span><span className="stage-short">Verify</span>
           </a>
-          <a className="nav-params" href={topic ? '#parameters/'+topic : '#parameters'} aria-label="Parameters"
+          <a className="nav-params" {...siteLink(topic ? '#parameters/'+topic : '#parameters')} aria-label="Parameters"
             aria-current={page === 'parameters' ? 'page' : undefined} title="Explore BIP parameters">
             <span className="nav-full">Parameters</span><span className="nav-short">Params</span>
           </a>
         </nav>
         <div className="header-tools">
-          {((pause && page!=='merkle') || page==='fxmss') && <WalkthroughButton/>}
-          {pause && <button className="help" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"
-            aria-haspopup="dialog" onClick={() => { pause(); dialog.current?.showModal() }}>
-            <Icon name="keyboard" size={18} />
-          </button>}
           <ThemeToggle />
           <a href={`https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md#${section}`}
             target="_blank" rel="noreferrer" aria-label="SHRINCS specification, opens in a new tab">
             <span>Spec</span> <Icon name="external" size={15} /></a>
         </div>
       </div>
-      <dialog ref={dialog} aria-labelledby="shortcuts" onClick={e => {
-        if (e.target === e.currentTarget) dialog.current?.close()
-      }}>
-        <div className="help-content">
-          <div className="help-title">
-            <h2 id="shortcuts">Keyboard shortcuts</h2>
-            <button aria-label="Close" onClick={() => dialog.current?.close()}><Icon name="close" /></button>
-          </div>
-          <dl>
-            <dt>Play or pause{page!=='merkle' && ' walkthrough'}</dt><dd><kbd>Space</kbd></dd>
-            <dt>Step back or forward</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
-            <dt>Move between controls</dt><dd><kbd>Tab</kbd></dd>
-          </dl>
-          {['key-generation','signing','verification'].includes(page) && !inChains &&
-            <p>BIP names match the draft. Choose Plain names for descriptive labels. Open a field to see both names.</p>}
-          {wots ? <>
-            <h3>Inside the chains</h3>
-            <dl>
-              <dt>Move between positions</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
-              <dt>Move between chains</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd>
-              <dt>{page==='signing'?'Jump to start or signing position':'Jump to the start or tip'}</dt><dd><kbd>Home</kbd> <kbd>End</kbd></dd>
-            </dl>
-            <p>The equation follows the selected step. Press Enter to move to the equation. Escape closes an open input or returns to the graph.</p>
-          </> : inFors || page === 'fors' ? <>
-            <h3>Inside the forest</h3>
-            <dl>
-              <dt>Choose a different tree</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd>
-              <dt>Open a focused tree or hash</dt><dd><kbd>Enter</kbd></dd>
-              <dt>Close a detail or return to all trees</dt><dd><kbd>Esc</kbd></dd>
-            </dl>
-          </> : page === 'verification' ? <>
-            <h3>Inside verification</h3>
-            <dl>
-              <dt>Inspect a value or open a proof</dt><dd><kbd>Enter</kbd></dd>
-              <dt>Go back one level</dt><dd><kbd>Esc</kbd></dd>
-            </dl>
-            <p>Select a calculation to follow its inputs. Inside a chart, use the arrow keys to choose a chain, sibling, tree, layer or root byte. Flip one bit to see which check fails.</p>
-          </> : page === 'signing' ? <>
-            <h3>Inside signing</h3>
-            <dl>
-              <dt>Open a calculation or path</dt><dd><kbd>Enter</kbd></dd>
-              <dt>Go back one level</dt><dd><kbd>Esc</kbd></dd>
-            </dl>
-            <p>Switch between Stateful and Stateless to compare the same step. Inside a diagram, use the arrow keys to choose a chain, tree, sibling or layer.</p>
-          </> : page === 'key-generation' ? <>
-            <h3>{path?'Inside the tree':'Inside the key pair'}</h3>
-            <dl>
-              {path?<><dt>Move within a chain</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
-                <dt>Change chain</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd>
-                <dt>Jump to start or tip</dt><dd><kbd>Home</kbd> <kbd>End</kbd></dd>
-                <dt>Read the selected equation</dt><dd><kbd>Enter</kbd></dd></>
-                :<><dt>Open a tree or inspect bytes</dt><dd><kbd>Enter</kbd></dd></>}
-              <dt>{path?'Restore contrast or go back':'Return to the key overview'}</dt><dd><kbd>Esc</kbd></dd>
-            </dl>
-            <p>{path?'Tab to the chains, then use the arrow keys. Choose a leaf to trace its inputs through each pair to the root.'
-              :'Select a field to see its bytes. Open a tree to explore the chains and the hashes that produce its root.'}</p>
-          </> : page === 'hypertree' ? <>
-            <h3>Inside the hypertree</h3>
-            <dl>
-              <dt>Follow the path up or down</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd>
-              <dt>Open the focused tree or hash</dt><dd><kbd>Enter</kbd></dd>
-              <dt>Go back one level</dt><dd><kbd>Esc</kbd></dd>
-            </dl>
-            <p>Each layer contains XMSS trees. Open one to follow its nine sibling hashes. Open the leaf to see its 35 chains. Show FORS below layer 0 to start from the digest.</p>
-          </> : <>
-          <h3>Inside the tree</h3>
-          <dl>
-            <dt>Move between nodes</dt><dd><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd></dd>
-            <dt>Select a leaf or inspect a hash</dt><dd><kbd>Enter</kbd></dd>
-            <dt>Dismiss the hash</dt><dd><kbd>Esc</kbd></dd>
-          </dl>
-          <p>Tab into the tree to explore it. Select the same leaf again to inspect its hash.
-            When a control has focus, Space activates that control.</p>
-          </>}
-        </div>
-      </dialog>
     </header>
   )
 }

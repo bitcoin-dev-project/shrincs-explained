@@ -1,7 +1,7 @@
 import { useExample } from './ExampleContext.ts'
-import { useWalkthrough } from './WalkthroughControls.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DiagramControls, useDiagramPlayer } from './DiagramPlayer.tsx'
+import { revealCalculation } from './revealCalculation.ts'
 import { RootLesson } from './RootLesson.tsx'
 import { Header } from './Lesson.tsx'
 import type { FxTree, Shape } from './fxmss.ts'
@@ -18,7 +18,6 @@ const duration = (i:number) => [3100,4100,4100,3800,3800][i]
 
 type View = 'stateless'|'fxmss'|undefined
 export function KeyLesson({examples,view,topLeaf}: {examples:Record<Shape,FxTree>, view:View, topLeaf?:number}) {
-  const {setGuided}=useWalkthrough()
   const {toggle} = useBipNames()
   const {shape,setShape}=useExample()
   const [selected,select] = useState<KeyFocus>()
@@ -48,17 +47,9 @@ export function KeyLesson({examples,view,topLeaf}: {examples:Record<Shape,FxTree
     select(next)
     p.jump(keyStep(next))
   }
-  // Show the explanation on short screens without moving the page on hover
-  // or pulling a reader away from the expanded source and byte views.
   function inspect(next:KeyFocus) {
-    const keyboard=document.activeElement?.matches('.kf-readout button:focus-visible')
     pick(next)
-    requestAnimationFrame(()=>{
-      const text=p.root.current?.querySelector<HTMLElement>('.kf-meaning')
-      if(keyboard&&document.activeElement===document.body)text?.focus({preventScroll:true})
-      if(text && text.getBoundingClientRect().bottom>innerHeight)
-        text.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
-    })
+    revealCalculation(p.root.current)
   }
   function visit(name:RootName) {
     pick(name)
@@ -98,7 +89,6 @@ export function KeyLesson({examples,view,topLeaf}: {examples:Record<Shape,FxTree
         clear()
       } else if (e.key==='ArrowLeft'||e.key==='ArrowRight') {
         e.preventDefault()
-        setGuided(true)
         jump(p.step+(e.key==='ArrowLeft'?-1:1))
       } else if (e.key===' ' && !e.repeat && e.target===document.body) {
         e.preventDefault()
@@ -107,7 +97,7 @@ export function KeyLesson({examples,view,topLeaf}: {examples:Record<Shape,FxTree
     }
     document.addEventListener('keydown',shortcut)
     return ()=>document.removeEventListener('keydown',shortcut)
-  },[view,p,setGuided])
+  },[view,p])
   if (view) return <RootLesson key={view} tree={tree} topLeaf={topLeaf} back={back} choose={choose}
     assemble={()=>{pick(view==='stateless'?'sl_root':'sf_root');back()}}/>
   const events = {focus,layout,tree,pick:inspect,visit,preview}

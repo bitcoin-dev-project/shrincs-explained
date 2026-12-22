@@ -1,4 +1,4 @@
-import { demoSignature, sampleMessage, type SigningPath } from './demoSignatures.ts'
+import { demoSignature, editedMessage, sampleMessage, type SigningPath } from './demoSignatures.ts'
 import { readFormat, LAYER_BYTES } from './signatureFormat.ts'
 import { routeDigits, splitDigest } from './digest.ts'
 import { FORS_BYTES, FORS_START, flipChoice, recoverForest, type Forest } from './fors.ts'
@@ -125,10 +125,9 @@ function exampleLeaf(depth:number, index:number, preferred:Shape) {
 export async function verifyExample(fields:ReturnType<typeof publicKeyFields>,source:Uint8Array,edit:Edit,preferred:Shape='balanced') {
   const [pk,sl,sf]=fields.map(field=>decodeHex(field.value))
   const sig=source.slice()
-  const text=new TextEncoder().encode(sampleMessage)
+  const message=edit==='message'?editedMessage:sampleMessage
+  const text=new TextEncoder().encode(message)
   if (edit==='signature') sig[sig.length-1]^=1
-  if (edit==='message') text[text.length-1]^=1
-  const message=new TextDecoder().decode(text)
   const format=readFormat(sig)
   if (format.issue || format.indexBytes>1) throw new Error('Unexpected example signature layout.')
   const {path,depth,index}=format

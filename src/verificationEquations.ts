@@ -60,8 +60,8 @@ export function verifyFormula(state:State):FlowFormula<VerifyFocus>{
   if(focus==='message'||focus==='ctx'){
     const message=focus==='message'
     const part=message?c.msg:c.ctx
-    return {note:message&&edit==='message'?'Flipping the last bit changes “Meet at 5” to “Meet at 4”. The signature and public key stay fixed.':part.why,
-      lhs:part.name,equation:[message?'UTF-8(“'+trace.message+'”)  →  9 bytes':'empty  →  len(ctx) = 0'],
+    return {note:message&&edit==='message'?'One bit changes the amount from 5 sats to 4 sats. The signature and public key stay fixed.':part.why,
+      lhs:part.name,equation:[message?'UTF-8(“'+trace.message+'”)  →  '+c.msg.bytes.length/2+' bytes':'empty  →  len(ctx) = 0'],
       steps:processSteps(sf,true,'bound'),values:[part]}
   }
   if(focus==='key')return {

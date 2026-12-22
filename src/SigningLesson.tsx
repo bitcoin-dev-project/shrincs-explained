@@ -1,10 +1,13 @@
+import { FlowDetail, useFlowDetail } from './FlowDetail.tsx'
+import type { DetailStart } from './flowDetail.ts'
 import { ExampleShape } from './ExampleShape.tsx'
 import { useExample } from './ExampleContext.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Header } from './Lesson.tsx'
 import { useBipNames } from './BipNames.tsx'
 import { DiagramControls, useDiagramPlayer } from './DiagramPlayer.tsx'
-import { SigningCounter } from './SigningNavigation.ts'
+import { revealCalculation } from './revealCalculation.ts'
+import { focusDetail, SigningCounter } from './SigningNavigation.ts'
 import { SigningBlock } from './SigningBlock.tsx'
 import { SigningDiagram } from './SigningDiagram.tsx'
 import { SigningReadout } from './SigningReadout.tsx'
@@ -30,7 +33,7 @@ function SigningPage({tree,examples,counter,view,value}:Props){
   const sf=signingPath(counter)==='stateful'
   const sample=sf?examples.stateful[counter!]:examples.stateless
   // Browser Back from an optional lesson should return to the same
-  // calculation. Only the step name is stored on that history entry.
+  // calculation and to its original level of detail.
   const saved=!view&&typeof history!=='undefined'?signSteps.indexOf(history.state?.signingStep):-1
   const p=useDiagramPlayer(signSteps.length-1,duration,Math.max(0,saved))
   const {slot:lastLeaf}=useExample()
@@ -45,9 +48,10 @@ function SigningPage({tree,examples,counter,view,value}:Props){
   const first=sf?'wots-c':'fors',second=sf?'fxmss':'hypertree'
   const chosen=manual??signSteps[p.step]
   const focus=chosen.startsWith('send-')&&!sample.fields.some(f=>'send-'+f.id===chosen)?'signature':chosen
+  const detail=useFlowDetail(p.root,focus,view,saved>0&&history.state?.signingDetail===true)
   const labels=signLabels(sample)
   const shortLabels=['Inputs','State','Bind','R','Inner','Digest',sf?'Grind':'Split',sf?'WOTS+C':'FORS',sf?'FXMSS':'Layers','Pack']
-  const previous=useRef({view,value})
+  const previous=useRef({view,value,counter})
   const finishing=useRef(false)
   const home=()=>{location.hash=signingHref(counter)}
   const visit=(v:SigningView,n?:number)=>{
@@ -74,21 +78,20 @@ function SigningPage({tree,examples,counter,view,value}:Props){
       choose(current=>({...current,[isSecond?second:first]:n}))
     }
   }
-  function pick(id:SignFocus,n?:number,detail?:SignProbe){
-    const keyboard=document.activeElement?.matches('.sn-readout button:focus-visible')
-    move(id,n,detail)
-    requestAnimationFrame(()=>{
-      const text=p.root.current?.querySelector<HTMLElement>('.kf-meaning')
-      if(!text)return
-      if(keyboard&&document.activeElement===document.body)text.focus({preventScroll:true})
-      if(text.getBoundingClientRect().bottom>innerHeight)
-        text.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
-    })
+  function pick(id:SignFocus,n?:number,probe?:SignProbe){
+    move(id,n,probe)
+    if(!detail.changing(id))revealCalculation(p.root.current)
+  }
+  function openDiagram(start?:DetailStart){
+    if(start)move(start)
+    else move(focus,undefined,probe)
+    detail.expand()
   }
   function jump(n:number){
     pick(signSteps[Math.max(0,Math.min(n,p.end))])
   }
   function play(){
+    detail.close()
     inspect(undefined)
     setManual(undefined)
     preview(undefined)
@@ -110,6 +113,11 @@ function SigningPage({tree,examples,counter,view,value}:Props){
     pick(stepFor(focus)==='inputs'&&signingPath(n)==='stateful'?'inputs':'counter')
     location.hash=signingHref(n)
   }
+  function closeDetail(){
+    // The overview shows the actual signature, never a rejected trial.
+    if(focus==='positions')inspect(undefined)
+    detail.close()
+  }
   function reset(){
     choose({'wots-c':0,fxmss:0,fors:0,hypertree:0})
     reason(null)
@@ -120,19 +128,20 @@ function SigningPage({tree,examples,counter,view,value}:Props){
   useLayoutEffect(()=>{
     if(!sf)reason(counter)
     const origin=previous.current
-    previous.current={view,value}
+    previous.current={view,value,counter}
     if(view===origin.view)return
     p.pause()
     preview(undefined)
     if(view){
-      document.querySelector<HTMLElement>('.sg-back')?.focus({preventScroll:true})
       if(view!=='wots-c'||!value)window.scrollTo({top:0,behavior:'instant'})
+      focusDetail(view)
       return
     }
     // Going Back may land on a different path. A FORS ordinal, for
     // example, cannot index a sibling outside this authentication path.
     const samePath=origin.view===first||origin.view===second
-    const id=finishing.current?'signature':!samePath?'inputs':
+    const resume=detail.step&&origin.counter===counter
+    const id=finishing.current?'signature':!samePath?'inputs':resume?focus:
       origin.view==='wots-c'&&origin.value===0?'positions':origin.view===first?'first':'second'
     if(finishing.current||focus!==id){
       const ordinal=finishing.current||!samePath?undefined:origin.value
@@ -142,7 +151,7 @@ function SigningPage({tree,examples,counter,view,value}:Props){
     const target=p.root.current?.querySelector<HTMLElement>(id==='inputs'?'.kf-heading':
       '[data-sign-port="'+id+'"] .sn-label,button[data-sign-port="'+id+'"]')
     target?.focus({preventScroll:true})
-    p.root.current?.querySelector('.sn-diagram')?.scrollIntoView({block:'nearest'})
+    p.root.current?.querySelector('.sn-detail,.sn-diagram')?.scrollIntoView({block:'nearest'})
   },[counter,view,value])
   useEffect(()=>{
     if(view)return
@@ -151,7 +160,8 @@ function SigningPage({tree,examples,counter,view,value}:Props){
         e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement||
         document.querySelector('dialog[open],.block-menu'))return
       if(e.key==='Escape'&&!e.repeat){
-        if(probe!==undefined)inspect(undefined)
+        if(detail.step)closeDetail()
+        else if(probe!==undefined)inspect(undefined)
         else clear()
       }
       else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
@@ -186,8 +196,11 @@ function SigningPage({tree,examples,counter,view,value}:Props){
         {toggle}
       </div>
       <div ref={p.root} className="sn-flow" data-playing={p.playing} data-path={sample.path}>
-        <SigningDiagram {...state} mark={p.playing?focus:hover??focus} {...{select,clear}}/>
-        <SigningReadout {...state} {...{labels,jump,visit}} playing={p.playing} pause={p.pause} step={p.step}/>
+        {detail.step?<FlowDetail {...state} step={detail.step} binding={detail.binding} trial={probe} close={closeDetail} visit={visit}
+          tryCounter={value=>move('positions',undefined,value)} locateR={()=>pick('send-R')} finish={()=>pick('signature')}/>:
+          <SigningDiagram {...state} selectStage={move} openDiagram={openDiagram} mark={p.playing?focus:hover??focus} {...{select,clear}}/>}
+        <SigningReadout {...state} {...{labels,jump,visit}} detailed={!!detail.step} expand={openDiagram}
+          binding={focus==='bound'?detail.binding:undefined} playing={p.playing} pause={p.pause} step={p.step}/>
         <DiagramControls player={{...p,jump,play}} labels={labels} label="Step through signing" reset={reset}
           stage={i=><><b title={labels[i]}>{shortLabels[i]}</b><em title={labels[i]}>{i+1}</em></>}
           resetLabel="Reset signing" slider="Signing progress" buttonName={i=>labels[i]}/>

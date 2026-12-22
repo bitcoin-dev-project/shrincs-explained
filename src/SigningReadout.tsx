@@ -1,3 +1,4 @@
+import { messageLabHref, messageStep, type Binding } from './flowDetail.ts'
 import { Icon } from './Icons.tsx'
 import { FlowReadout, Hex, withinStrip } from './FlowParts.tsx'
 import type { SignState } from './SigningDiagram.tsx'
@@ -9,6 +10,7 @@ import { decodeHex } from './merkle.ts'
 import { TW_CHAINS } from './xmss.ts'
 
 type Props=SignState & {
+  detailed:boolean, binding?:Binding, expand:()=>void,
   labels:string[],step:number,jump:(step:number)=>void,playing:boolean,pause:()=>void,
   visit:(view:SigningView,n?:number)=>void
 }
@@ -59,15 +61,20 @@ function PacketControl({sample,focus,first,second,pick}:Props){
   </div>
 }
 
-function PositionStrip({sample,pick,probe,first}:Pick<SignState,'sample'|'pick'|'probe'|'first'>){
+function PositionStrip({sample,pick,probe,first,detailed}:Props){
   if(sample.path==='stateful'){
     const {counter,positions,sum,accepted}=signingTrial(sample,probe)
+    const restart=sample.chains.counter>0&&<button type="button" className="sn-link-btn sn-restart" aria-label="Try counter 0"
+      title="Try counter 0" disabled={!counter} onClick={()=>pick('positions',undefined,0)}>
+      <Icon name="replay" size={14}/>{detailed?'Try counter 0':'Try 0'}
+    </button>
     return <div className="sn-strip">
-      <div className="sn-trials">
+      {detailed?restart:<div className="sn-trials">
         <button aria-label="Previous search counter" disabled={!counter} onClick={()=>pick('positions',undefined,counter-1)}><Icon name="left" size={14}/></button>
         <span>Counter <b>{counter}</b></span>
         <button aria-label="Next search counter" disabled={accepted} onClick={()=>pick('positions',undefined,counter+1)}><Icon name="right" size={14}/></button>
-      </div>
+        {restart}
+      </div>}
       <div className="sn-digits" onKeyDown={withinStrip} role="group" aria-label="32 positions in chain order">
         {positions.map((start,index)=><button key={index} disabled={!accepted} tabIndex={index===first-1?0:-1} aria-label={'Chain '+index+', position '+start}
           title={'Chain '+index+' · position '+start} onClick={()=>pick('first',index+1)}>{start}</button>)}
@@ -86,8 +93,9 @@ function PositionStrip({sample,pick,probe,first}:Pick<SignState,'sample'|'pick'|
   </div>
 }
 
-function UnitGuide({sample,focus,first,second,pick,probe}:SignState) {
-  if(focus==='positions')return <PositionStrip {...{sample,pick,probe,first}}/>
+function UnitGuide(props:Props) {
+  const {sample,focus,first,second,pick,probe}=props
+  if(focus==='positions')return <PositionStrip {...props}/>
   if(focus!=='first'&&focus!=='second')return null
   if(sample.path==='stateful'){
     if(focus==='second')return <div className="sn-siblings" role="group" aria-label="Siblings in signature order">
@@ -137,19 +145,17 @@ export function SigningReadout(props:Props) {
   const verification='#verification'+(sf?sample.slot?'/'+sample.slot:'':'/stateless')
   const target=packetID(focus)
   const full=focus==='first'||focus==='second'
-  const address=sf?sample.slot:'stateless'
   const trial=sf&&focus==='positions'?signingTrial(sample,props.probe):null
   const previousLayer=Math.floor(props.second/xmssWords)-1
-  const message=['bound','R','inner','digest'].includes(focus)
   function saveStep(){
     pause()
-    history.replaceState({...history.state,signingStep:signSteps[step]},'')
+    history.replaceState({...history.state,signingStep:signSteps[step],signingDetail:props.detailed},'')
   }
   function back(){
     if(!step)return
     jump(step-1)
   }
-  return <FlowReadout title="Signing" {...{formula,playing,pause,preview}}
+  return <FlowReadout title="Signing" binding={props.binding} {...{formula,playing,pause,preview}}
     selection={[sample.inputs.sf_structure,focus,props.counter,props.first,props.second,props.probe].join('/')}
     bytes={target?false:focus==='signature'?<SignatureBytes {...props}/>:undefined}
     navigation={<>
@@ -171,12 +177,14 @@ export function SigningReadout(props:Props) {
           </button>}
     </>}
     tools={<>
-      {message&&<a className="sn-link-btn" onClick={saveStep} href={'#adrs/message/'+address+(focus==='R'?'/randomizer':focus==='bound'?'':'/digest')}>Message diagram <Icon name="inspect" size={14}/></a>}
-      {sf&&trial?.accepted&&sample.chains.counter>0&&<button className="sn-link-btn" onClick={()=>pick('positions',undefined,0)}>
-        Try counter 0 <Icon name="replay" size={14}/>
+      {props.detailed&&messageStep(focus)&&<a className="sn-link-btn" onClick={saveStep} href={messageLabHref(sample,focus)}>
+        Edit in message lab <Icon name="inspect" size={14}/>
+      </a>}
+      {!props.detailed&&(messageStep(focus)||focus==='positions'&&sf)&&<button className="sn-link-btn sn-diagram-link" onClick={()=>props.expand()}>
+        {focus==='positions'?'Explore grinding':'Message diagram'} <Icon name="expand" size={15}/>
       </button>}
       {focus==='positions'&&!sf&&<a className="sn-link-btn" onClick={saveStep} href="#adrs/digest">Inspect bits <Icon name="inspect" size={14}/></a>}
-      {full&&<button className="sn-link-btn" onClick={()=>visit(signBlock(sf,focus==='second'),focus==='second'?props.second:props.first)}>
+      {!props.detailed&&full&&<button className="sn-link-btn" onClick={()=>visit(signBlock(sf,focus==='second'),focus==='second'?props.second:props.first)}>
         {sf?focus==='first'?'All 32 chains':'Full FXMSS tree':focus==='first'?'Open this tree':'Open this layer'} <Icon name="inspect" size={14}/>
       </button>}
     </>}>

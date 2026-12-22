@@ -3,6 +3,32 @@ import { Draw, loc, prefix } from './ForestView.tsx'
 import { Icon } from './Icons.tsx'
 import { FORS_HEIGHT, forkHeights, type ForsTree } from './fors.ts'
 import { connect, forsPath } from './forestLayout.ts'
+import './diagramPreview.css'
+
+// Use the same forks as the expanded tree, including the side of each sibling.
+export function ForsPathPreview({tree,open}:{tree:ForsTree,open:()=>void}) {
+  const width=104, height=34
+  const {nodes}=forsPath(tree.position,{width,height},true)
+  return <button type="button" className="diagram-preview fs-path-preview" onClick={open}
+    title={`Follow ${FORS_HEIGHT} hashes from leaf ${tree.position} to root ${tree.number}.`}
+    aria-label={`Open tree ${tree.number}, ${FORS_HEIGHT} hashes from leaf ${tree.position}`}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      {forkHeights.map(i=>{
+        const {y,sibling}=nodes[i-1]
+        const parent=nodes[i]
+        return <g key={i}>
+          <path d={`M${sibling} ${y}L${parent.x} ${parent.y}`} stroke="var(--node-stroke)"/>
+          <circle cx={sibling!} cy={y} r="1.2" fill="var(--node-strong)"/>
+        </g>
+      })}
+      <polyline points={nodes.map(({x,y})=>x+','+y).join(' ')} fill="none" stroke="currentColor"
+        strokeWidth="1.5" strokeLinejoin="round"/>
+      <rect x={nodes[0].x-2} y={nodes[0].y-2} width="4" height="4" rx=".6" fill="currentColor"/>
+      <circle cx={nodes[FORS_HEIGHT].x} cy={nodes[FORS_HEIGHT].y} r="2.5" fill="currentColor"/>
+    </svg>
+    <span>Open tree {tree.number} <Icon name="right" size={14}/></span>
+  </button>
+}
 
 type Props = {
   branch:ForsTree, step:number, edited:boolean, changedBit:number|null, jump:(frame:number)=>void,

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { siteLink } from './siteLink.ts'
+import { useState, type FocusEvent, type PointerEvent } from 'react'
 import { blocks, BlockMark } from './Blocks.tsx'
 import { useExample } from './ExampleContext.ts'
 import { fxSketch } from './fxSketch.ts'
@@ -6,21 +7,19 @@ import type { SigningPath } from './demoSignatures.ts'
 import type { FxTree } from './fxmss.ts'
 import { keyLayout } from './generationPlan.ts'
 import type { HyperExample } from './hyperPath.ts'
-import { KeyBytes } from './KeyBytes.tsx'
+import { Header } from './Lesson.tsx'
 import { Icon } from './Icons.tsx'
-import { signingHref } from './signing.ts'
 import './introduction.css'
 
 type Block = typeof blocks[number]['id']
 const guidance:Record<Block,string> = {
-  adrs:'ADRS gives each chain step and tree node its own place in the hash input.',
+  adrs:'An address (ADRS) identifies a step in a chain or a node in a tree.',
   wots:'WOTS+C signs once with the chains under a single leaf.',
   fxmss:'FXMSS ties eight one-time keys to the stateful root.',
   fors:'FORS signs the message digest at the base of the stateless path.',
   'wots-tw':'WOTS-TW signs the FORS key and each root below the top layer.',
   hypertree:'The hypertree connects five layers to the stateless root.',
 }
-
 
 const bytes = (n:number) => n.toLocaleString('en-US')+' bytes'
 const curve = (x:number,y:number,toX:number,toY:number) => {
@@ -96,75 +95,90 @@ function Stateless({sample}:{sample:HyperExample}) {
   </svg>
 }
 
-function PathFigure({tree,sample,preview}:{tree:FxTree,sample:HyperExample,preview?:Block}) {
-  const [path,pick]=useState<SigningPath>(()=>history.state?.overviewPath==='stateless'?'stateless':'stateful')
-  const [inspect,show]=useState(false)
-  const sf=path==='stateful'
+function PathFigure({tree,sample,preview,path,choose}:{
+  tree:FxTree, sample:HyperExample, preview?:Block, path:SigningPath, choose:(path:SigningPath)=>void
+}) {
+  const [expanded,show]=useState(false)
   const {slot}=useExample()
   const length=tree.proofs[slot].bytes+18
-  const layout=keyLayout(tree)
-  function choose(id:SigningPath){
-    if(id===path)return
-    history.replaceState({...history.state,overviewPath:id},'')
-    pick(id)
-  }
-  return <section data-preview={preview} className="start-figure" aria-label="Compare two signatures for the same message">
-    <button className="start-key" onClick={()=>show(true)} aria-controls="calculation-panel">
-      Public key <span>{bytes(layout.public.bytes)}</span> <Icon name="plus" size={14}/>
-    </button>
-    <div className="start-options" role="group" aria-label="Choose a signing path">
+  const key=keyLayout(tree).public
+  const [seed,sl,sf]=key.parts
+  return <section data-preview={preview} className="start-figure" aria-label="Compare two signatures for the same message"
+    onKeyDown={e=>{if(e.key==='Escape')show(false)}}>
+    <div className="start-key">
+      <button onClick={()=>show(!expanded)} aria-expanded={expanded} aria-controls="start-seed start-stateful start-stateless">
+        Public key <span>{bytes(key.bytes)}</span> <Icon name={expanded?'minus':'plus'} size={14}/>
+      </button>
+      <div hidden={!expanded} id="start-seed">{seed.label} <span>{bytes(seed.end-seed.start)}</span></div>
+    </div>
+    <div className="start-options" role="radiogroup" aria-label="Signing path">
       {(['stateful','stateless'] as const).map(id=>{
         const left=id==='stateful'
-        return <button key={id} aria-pressed={id===path} onClick={()=>choose(id)}>
+        const root=left?sf:sl
+        return <label key={id} data-path={id} data-active={id===path}>
           <svg className="start-fork" viewBox="0 0 240 40" preserveAspectRatio="none" aria-hidden="true">
             <path d="M120 41V34C120 10 240 33 240 0"/>
           </svg>
+          <span className="start-root" id={'start-'+id} hidden={!expanded}>
+            {root.label} <small>{bytes(root.end-root.start)}</small>
+          </span>
           {left?<Stateful tree={tree}/>:<Stateless sample={sample}/>}
-          <span className="start-choice"><i/>{left?'Stateful':'Stateless'}</span>
-          <span className="start-bytes">{(left?length:sample.sig.length).toLocaleString('en-US')}-byte signature</span>
-        </button>
+          <span className="start-choice">
+            <input type="radio" name="signing-path" value={id} checked={id===path} onChange={()=>choose(id)}
+              aria-labelledby={'choice-'+id} aria-describedby={'size-'+id}/>
+            <span id={'choice-'+id}>{left?'Stateful':'Stateless'}</span>
+          </span>
+          <span id={'size-'+id} className="start-bytes">{(left?length:sample.sig.length).toLocaleString('en-US')}-byte signature</span>
+        </label>
       })}
     </div>
-    <div className="start-caption">
-      <div className="start-result" aria-live="polite" aria-atomic="true">
-        <p>{sf?'Tracking one-time keys keeps signatures small.':'Lost track of used keys? Sign with a larger proof.'}</p>
-        <a href={signingHref(sf?slot:null)} aria-label={`Trace ${path} signing`}>Trace signing <span aria-hidden="true">→</span></a>
-      </div>
-      {preview && <p className="start-guide" aria-hidden="true">{guidance[preview]}</p>}
-    </div>
-    {inspect && <KeyBytes layout={layout} initial={{row:'public',name:sf?'sf_root':'sl_root'}}
-      close={()=>show(false)} visit={name=>{location.hash=name==='sf_root'?'key-generation/fxmss':'key-generation/stateless'}}/>}
   </section>
 }
 
 export function Introduction({tree,sample}:{tree:FxTree,sample:HyperExample}) {
+  const [path,pick]=useState<SigningPath>(()=>history.state?.overviewPath==='stateless'?'stateless':'stateful')
+  function choose(id:SigningPath){
+    history.replaceState({...history.state,overviewPath:id},'')
+    pick(id)
+  }
   const [preview,point]=useState<Block>()
-  return <main className="start-page">
-    <div className="start-hero">
-      <div className="start-copy">
-        <h1>One public key.<br/><em>Two ways to sign.</em></h1>
-        <p>SHRINCS is a proposed signature scheme for Bitcoin. It uses hash functions to resist attacks from quantum computers.</p>
-        <div className="start-actions">
-          <a className="start-go" href="#key-generation" aria-description="Start with the interactive key generation diagram">
-            Explore the playground <span aria-hidden="true">→</span>
-          </a>
-          <a className="start-learn" href="#learn">Learn from scratch <span aria-hidden="true">→</span></a>
+  function previewBlock(id:Block) {
+    return {
+      onPointerEnter:(e:PointerEvent)=>{if(e.pointerType==='mouse')point(id)},
+      onPointerLeave:()=>point(undefined),
+      onFocus:(e:FocusEvent)=>{if(e.currentTarget.matches(':focus-visible'))point(id)},
+      onBlur:()=>point(undefined),
+    }
+  }
+  return <>
+    <Header page="overview" path={path}/>
+    <main className="start-page">
+      <div className="start-hero">
+        <div className="start-copy">
+          <h1>One public key.<br/><em>Two ways to sign.</em></h1>
+          <p>SHRINCS is a proposal for Bitcoin signatures that use hash functions to resist quantum attacks.</p>
+          <div className="start-actions">
+            <a className="start-go" {...siteLink(blocks[0].href)} {...previewBlock(blocks[0].id)}
+              aria-description={`Start with ${blocks[0].title}, the first of ${blocks.length} interactive building blocks`}>
+              Open playground <span aria-hidden="true">→</span>
+            </a>
+            <a className="start-learn" {...siteLink('#learn')}>Start lessons <span aria-hidden="true">→</span></a>
+          </div>
         </div>
+        <PathFigure tree={tree} sample={sample} preview={preview} path={path} choose={choose}/>
       </div>
-      <PathFigure tree={tree} sample={sample} preview={preview}/>
-    </div>
-    <nav className="start-index" aria-labelledby="start-blocks">
-      <h2 id="start-blocks">Building blocks</h2>
-      <div>{blocks.map(({id,href,title,description})=>
-        <a key={id} href={href} aria-describedby={'map-'+id}
-          onPointerEnter={e=>{if(e.pointerType==='mouse') point(id)}} onPointerLeave={()=>point(undefined)}
-          onFocus={e=>{if(e.currentTarget.matches(':focus-visible')) point(id)}} onBlur={()=>point(undefined)}>
-          <BlockMark id={id}/>
-          <strong>{title} <span aria-hidden="true">→</span></strong>
-          <small>{description}</small>
-          <small hidden id={'map-'+id}>{guidance[id]}</small>
-        </a>
-      )}</div>
-    </nav>
-  </main>
+      <nav className="start-index" aria-labelledby="start-blocks">
+        <h2 id="start-blocks">Building blocks</h2>
+        <div>
+          {blocks.map(({id,href,title,description,path})=>
+            <a key={id} {...siteLink(href)} data-path={path} aria-description={guidance[id]} {...previewBlock(id)}>
+              <BlockMark id={id}/>
+              <strong>{title} <span aria-hidden="true">→</span></strong>
+              <small>{description}</small>
+            </a>
+          )}
+        </div>
+      </nav>
+    </main>
+  </>
 }

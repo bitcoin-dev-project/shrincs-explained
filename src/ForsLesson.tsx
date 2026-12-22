@@ -7,7 +7,7 @@ import { Header } from './Lesson.tsx'
 import { Icon } from './Icons.tsx'
 import { DiagramControls, useDiagramPlayer } from './DiagramPlayer.tsx'
 import { ForestView, prefix } from './ForestView.tsx'
-import { ForsPath } from './ForsPath.tsx'
+import { ForsPath, ForsPathPreview } from './ForsPath.tsx'
 import { TreeLocator } from './TreeLocator.tsx'
 import { ByteWindow } from './DigestMap.tsx'
 import { splitDigest } from './digest.ts'
@@ -69,7 +69,7 @@ export function ForsReadout({digest,tree,publicKey,step,changedBit,flip,open,zoo
     <Value name={'Leaf '+tree.position} hash={tree.path[0]}/><Icon name="plus" size={12}/>
   </button>
   const arrow=<span className="hp-op">→</span>
-  const inspect=<button className="hp-action" onClick={zoom}>Open tree {n} <Icon name="inspect" size={14}/></button>
+  const inspect=<ForsPathPreview tree={tree} open={zoom}/>
   if (step<2) {
     if (expanded==='digest') return null
     const data=splitDigest(decodeHex(digest))
@@ -145,7 +145,7 @@ export function ForsLesson({sample,initialTree,initialStep,returnToHyper}:{
   const [change,setChange]=useState<Experiment|null>(null)
   const [pending,setPending]=useState<number|null>(null)
   const [failed,setFailed]=useState(false)
-  const saved=useRef({step:0,at:1})
+  const saved=useRef({step:0,at:1,fromPreview:false})
   const focusNext=useRef<string|null>(returnToHyper?'.fs-back':null)
   const p=useDiagramPlayer(detail?FORS_HEIGHT+1:stages.length-1,
     i=>detail?(i?1380:790):duration[i],initialStep)
@@ -191,9 +191,9 @@ export function ForsLesson({sample,initialTree,initialStep,returnToHyper}:{
       p.root.current?.querySelector('.fs-digest-row')?.scrollIntoView({block:'nearest'})
     })
   }
-  function zoom(i:number) {
+  function zoom(i:number,fromPreview=false) {
     setDialog(null)
-    saved.current={step:p.step,at:p.progress.current}
+    saved.current={step:p.step,at:p.progress.current,fromPreview}
     focusNext.current='.fs-back'
     setDetail(true)
     pick(i)
@@ -202,16 +202,18 @@ export function ForsLesson({sample,initialTree,initialStep,returnToHyper}:{
   function back(collect=false) {
     setDialog(null)
     if (returnToHyper) {returnToHyper(n,collect);return}
-    focusNext.current=collect?'.fs-merge':'.fs-group[aria-pressed="true"]'
+    focusNext.current=collect?'.fs-merge':saved.current.fromPreview?'.fs-path-preview':'.fs-group[aria-pressed="true"]'
     setDetail(false)
     if (collect) p.animate(stages.length-1)
     else p.seek(saved.current.step,saved.current.at)
   }
   useLayoutEffect(()=>{
     if (!focusNext.current) return
-    p.root.current?.querySelector<HTMLElement>(focusNext.current)?.focus({preventScroll:true})
+    const target=p.root.current?.querySelector<HTMLElement>(focusNext.current)
+    target?.focus({preventScroll:true})
     focusNext.current=null
     window.scrollTo(0,0)
+    target?.scrollIntoView({block:'nearest'})
   },[detail,p.root])
   useEffect(()=>{
     function keydown(e:KeyboardEvent) {
@@ -298,7 +300,7 @@ export function ForsLesson({sample,initialTree,initialStep,returnToHyper}:{
           : <ForestView collecting={dialog?.topic==='key'||dialog?.topic==='compare'} forest={forest} stage={p.step} selected={n} changed={changed}
             choose={choose} zoom={zoom} aggregate={()=>open('key')} digest={()=>open('digest')} compare={()=>open('compare')}/>}
         {!detail && <ForsReadout pause={p.pause} expanded={dialog?.topic} inspecting={!!dialog} digest={digest} publicKey={forest.publicKey} {...{tree,open}} flip={signingBack||verification?undefined:flip} step={p.step} changedBit={change?.bit??null}
-          zoom={()=>zoom(n)}/>}
+          zoom={()=>zoom(n,true)}/>}
         <p className="sr-only" aria-live="polite">
           Tree {n}, leaf {tree.position}. {name(p.step)}.
           {change && 'Bit '+change.bit+' changed. The rebuilt stateless root differs from the expected root.'}

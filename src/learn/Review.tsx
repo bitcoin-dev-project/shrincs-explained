@@ -86,7 +86,7 @@ export function Review({data,review,update}:Props){
       !answered?<>{[true,false].map(accept=><button className="lr-button" key={String(accept)}
         onClick={()=>update({...review,stage:!accept&&changed?'predict':'result',choice:accept})}>{accept?'Accept':'Reject'}</button>)}</>:<>
         <button className="lr-button" onClick={()=>update({stage:'check',missing,changed:!changed})}>
-          {changed?'Restore the message':'Change the time'}
+          {changed?'Restore the message':'Change the amount'}
         </button>
         <button className="lr-text" onClick={()=>update({stage:'sign',missing:!missing,changed})}>
           <Icon name="replay" size={15}/>Try {opposite} signing
